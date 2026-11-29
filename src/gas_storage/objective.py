@@ -1,4 +1,6 @@
 """Utility and training loss."""
+import math
+
 import torch
 from torch import Tensor
 
@@ -11,6 +13,11 @@ def exp_utility(w: Tensor, r: float) -> Tensor:
 
 
 def loss_fn(pnl: Tensor, r: float) -> Tensor:
-    """-mean U(W)  (minus sign: the paper's training criterion has a typo)."""
-    return -exp_utility(pnl, r).mean()
-    
+    """Same optimum as -mean U(W) (the paper's criterion, with its sign typo fixed), but numerically stable.
+
+    -mean U(W) = (mean exp(-rW) - 1) / r is increasing in mean exp(-rW), and so is
+    log mean exp(-rW) = logsumexp(-rW) - log B.  Minimizing either gives the same strategy,
+    but logsumexp never computes exp of a huge number (SFMod: |rW| ~ 200 before training -> inf).
+    The value is -(certainty equivalent), in units of pnl_scale.
+    """
+    return (torch.logsumexp(-r * pnl, dim=0) - math.log(pnl.numel())) / r
