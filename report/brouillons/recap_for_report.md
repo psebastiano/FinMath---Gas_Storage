@@ -43,7 +43,7 @@ These three points belong in the report, e.g. as a subsection "Implementation is
 | Diagnosis | Looked at the network outputs | 90% of the outputs were at 0 or 1 (saturated sigmoid). A +10% price shock changed the output by 0.0005. |
 | Tried | Lower learning rate, bigger batch, fresh paths every batch | No effect. |
 | Root cause | The spot input was S / mean(S) ≈ 1 ± 0.3: not centred. | The price deviation, the informative part, was invisible to the network. |
-| **Fix** | New input **Z = (S_k − mean_k) / std_k**, with mean and std per day over the **training paths** (as LSMC standardises S per day). **ZF** is the same for the forward. Z = 0 on day 0, where all paths start at S_0. | Risk-neutral SMod now reaches LSMC: **1.117 vs 1.124** on 10 000 paths. |
+| **Fix** | New input **Z = (S_k − mean_k) / std_k**, with mean and std per day over the **training paths** (as LSMC standardises S per day). **ZF** is the same for the forward. Z = 0 on day 0, where all paths start at S_0. | Risk-neutral SMod now reaches LSMC: **1.104 vs 1.122** (final run, test set). |
 
 The paper only says the inputs are "normalized", so this is a legitimate reading of it.
 
@@ -66,12 +66,12 @@ The paper only says the inputs are "normalized", so this is a legitimate reading
    - So the Axpo forwards must have a positive expected return relative to the later spot.
 2. **Forward premium π** (F priced at E[spot] · e^{π τ/365}):
    - with the per-trade cap, the mean rises with π;
-   - only at π ≈ 1.5 per year does SFMod reach about 3 × LSMC, the paper's order of magnitude. That means forwards priced 6–28% above the expected spot, which is not realistic.
-   - At π = 1.5, α = 0.5 usually has the higher mean, but this **depends on the training seed** (3.6 to 4.7 across 3 seeds; α = 0.1 stays at 3.5 to 3.8).
+   - only at π ≈ 1.5 per year does SFMod reach about 3 × LSMC, the paper's order of magnitude (final run: α = 0.1 → 3.39, α = 0.5 → 3.72, LSMC 1.12). That means forwards priced 6–28% above the expected spot, which is not realistic.
+   - At π = 1.5, α = 0.5 usually has the higher mean, but this **depends on the training seed** (see the seed study below).
    - In the training objective (CE), α = 0.5 is worse in every run, although it can do everything α = 0.1 can. Its output is mapped onto a 5× wider range, so it is harder to train, not better.
    - The network then sells forwards worth 9 to 13 × the capacity over the year: it harvests the premium, which is no longer storage trading.
-3. **The cumulative cap reproduces the paper's direction for α** (0.42 → 1.06, see the table below):
-   - With α = 0.1, only 10% of the gas can be hedged, so at r = 10 the network fills only 44% of the storage.
+3. **The cumulative cap reproduces the paper's direction for α** (0.35 → 1.05, see §4):
+   - With α = 0.1, only 10% of the gas can be hedged, so at r = 10 the network fills only 33% of the storage.
    - Combined with a premium, the α gap becomes far too large (3 to 4.5× instead of the paper's 1.28×).
 4. **The std doesn't match either:**
    - ours is far below LSMC's std;
@@ -80,6 +80,20 @@ The paper only says the inputs are "normalized", so this is a legitimate reading
 5. **Lower r doesn't create an α effect** with fair forwards (tested at r = 1 and 0.1).
    - A test mean of 1.5 at r = 0.1 (900 training paths) looked like a bug. On 10 000 new paths it was 1.07: overfitting, not a bug.
    - This is why the final runs use **10 000 paths: 9000 for training, 1000 for testing** (instead of the paper's 900 / 100).
+
+### Seed study at π = 1.5 (`results_explore/pi1.5_seeds/`)
+
+This morning, α = 0.5 was ahead of α = 0.1 at π = 1.5; in a later run with the Z / ZF inputs, the order flipped. To check, we used the 900 / 100 setup, both input sets, both α values and training seeds 0, 1, 2. Test means:
+
+| | v1 inputs (no Z) | v2 inputs (with Z / ZF) | training objective (CE) |
+|---|---|---|---|
+| α = 0.1 | 3.52 / 3.60 / 3.49 | 3.75 / 3.61 / 3.65 | 2.1 to 2.8 |
+| α = 0.5 | 4.05 / 3.84 / 4.22 | 3.61 / 4.78 / 3.99 | −0.3 to 2.4 |
+
+- **The flip was seed luck.** On average, α = 0.5 has the higher mean with both input sets.
+- **α = 0.5 is less stable, and worse in what training optimises** (the CE), in all 6 runs.
+- **This is an optimisation shortfall.** With the per-trade cap, α = 0.5 can do everything α = 0.1 can, so its best strategy is at least as good. It is harder to train, because its output covers a 5× wider range.
+- **For the report:** at π = 1.5, the mean ranking of α depends on the seed and must not be read as an α effect.
 
 **Conclusion for the report:** SMod reproduces the paper. SFMod reproduces the hedging behaviour and the very high CE. The paper's strong α effect needs forwards with a large expected profit and extra forward-vs-spot noise, which our simulator doesn't have by construction. **This is a data difference, not an implementation error.**
 
@@ -139,3 +153,22 @@ How to read the table:
    - present the premium discussion as in §3 (π = 0.1 table plus the π = 1.5 check, with the seed caveat).
 5. Section 4.4: the batch-size, one-net-per-day and high-volatility variants, with the final numbers.
 6. Figure paths changed: there are now 4 markets (`comparison_market0..3.png`), and the report's figures still point to the v1 files.
+
+---
+
+## 5. Using the repo for the report
+
+- **Get it:** `git pull`. The README explains how to install and run, but nothing needs to be rerun: all numbers and figures are committed.
+- **Numbers for the tables:** `results/NN_<name>/stats.json`.
+  - For the model and the benchmarks, on `train` and `test`: `mean`, `median`, `std`, `CE` (at the experiment's own r).
+  - Also `mean_peak_fill`.
+  - Everything in one file: `results/all_stats.json`.
+- **Figures:**
+  - `results/NN_<name>/results.png`: storage levels, training loss, P&L histograms;
+  - `results/NN_<name>/market.png`;
+  - `results/comparison_market<i>.png`: all models on the same market (market 0 = baseline; the plot titles name the other markets).
+  - On Overleaf, upload them under the same path (`results/...`), so that the `\includegraphics` paths stay the same.
+- **Earlier runs (for the v1-vs-final table):** `results_previous/`.
+- **Experiment definitions:** `src/gas_storage/experiments.py`. The folders are numbered in its order, and each `config.json` holds the full settings.
+- **Draft LaTeX:** `report/brouillons/latex_work/main.tex` already contains the stable-loss section and Appendices A/B, but still with the v1 numbers and figures.
+- **Open notation questions:** `report/brouillons/notation_to_discuss.md`.
