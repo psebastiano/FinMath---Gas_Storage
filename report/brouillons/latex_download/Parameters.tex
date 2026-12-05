@@ -1,0 +1,96 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+\section*{Training Parameters and Hyperparameters\\
+\large Curin et al.\ (2021), \emph{A deep learning model for gas storage optimization}}
+
+\begin{table}[h!]
+\centering
+\small
+\caption{Setup of the two deep hedging models SMod (spot only) and SFMod (spot + forward).}
+\label{tab:hyperparameters}
+\begin{tabularx}{\textwidth}{@{}p{4.2cm}LL@{}}
+\toprule
+ & \textbf{SMod} (Sec.~3) & \textbf{SFMod} (Sec.~4) \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Data}} \\
+\addlinespace[2pt]
+Data source & Axpo Solutions AG (not public) & Axpo Solutions AG (not public) \\
+Data type & simulated spot price scenarios & simulated spot and monthly forward curves (12 months) \\
+Price model & three-factor HJM, arbitrage-free (following Bjerksund et al.\ 2010); spot $=$ forward with instantaneous delivery & as SMod; rolling front-month forward curves derived from it \\
+Number of scenarios $M$ & $10\,000$ & $10\,000$ \\
+Trading days $K$ & $351$ & $351$ \\
+Data format & $10\,000 \times 351$ matrices & spot matrix + forward matrix \\
+Train / test split & $6000$ / $4000$ & $6000$ / $4000$ \\
+Normalization & network inputs normalized & network inputs normalized \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Network architecture}} \\
+\addlinespace[2pt]
+Network type & feedforward network (Def.~1) & feedforward network (Def.~1) \\
+Number of sub-networks $N$ & $12$ (one per month, reused within the month); tested up to $N=K=351$ & $12$ \\
+Layers $L$ & $2$ (one hidden layer) & $2$ (one hidden layer) \\
+Hidden units $d_1$ & $16$ & $16$ \\
+Activation function & sigmoid $\sigma(x)=(1+e^{-x})^{-1}$ & sigmoid \\
+Inputs & $(k,\; H^S_k,\; S_k)$ & $(k,\; H^S_k,\; S_k,\; F_k)$ \\
+Outputs & $1$: spot action $g_k$ & $2$: spot action $g^S_k$, forward action $g^F_k$ \\
+Output parametrization & $g_k \in [\underline{\ell}_k, \bar u_k]$ via inverse linear transformation from $[0,1]$ & analogous, subject to constraints (13)--(16) \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Training}} \\
+\addlinespace[2pt]
+Framework & \texttt{tensorflow.keras} & \texttt{tensorflow.keras} \\
+Optimizer & Adam & Adam \\
+Learning rate & $0.001$ & $0.001$ \\
+Batch size $|B|$ & $64$ & $64$ \\
+Epochs & $1000$ & $1000$ \\
+Utility function & exponential: $U(x) = \frac{1-e^{-\gamma x}}{\gamma}$ & exponential \\
+Risk aversion $\gamma$ & $3$ & $3$ \\
+Loss function & $\frac{1}{|B|}\sum_{i\in B} -U\!\left(W^i_{K-1}\right)$ & $\frac{1}{|B|}\sum_{i\in B} -U\!\left(W^{i,S}_{K-1}+W^{i,F}_{K-1}\right)$ \\
+Forward scaling $\lambda$ & -- & $\lambda \in \{0.1,\;0.5\}$ \\
+Runtime & $<2$\,h ($N=K$, 1000 epochs, 6000 scenarios, 8-core notebook) & ``well manageable'' on an 8-core notebook \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Storage and market}} \\
+\addlinespace[2pt]
+Initial storage level & $H_0 = 0$ & $H_0 = 0$ \\
+Terminal storage level & $H_K = 0$ (strictly enforced) & $H_K = 0$ \\
+Storage level bounds & $0 \le H^S_k \le c$ & $0 \le H_k \le c$ \\
+Withdrawal rate $\ell_k$ & $-600$ for $k\le170$, else $-3072$ & as SMod \\
+Injection rate $u_k$ & $2808$ for $k\le200$, else $408$ & as SMod \\
+Forward limit & -- & $|h^j_k| \le \lambda\,\frac{c}{n_{j+1}-n_j}$ \\
+Forward trading & -- & only before the delivery month; no trading in the last month \\
+Transaction costs & $\kappa = 0$, $C = 0$ & $\kappa = 0$, $C = 0$ \\
+Discounting & none & none \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\small
+\caption{Benchmark: least-squares Monte Carlo (LSMC).}
+\label{tab:lsmc}
+\begin{tabularx}{\textwidth}{@{}p{4.2cm}L@{}}
+\toprule
+Origin & computed and provided by Axpo Solutions AG \\
+Basis functions & $4$: $S_k$, $\sum F$, $S_k^2$, $\left(\sum F\right)^2$ \\
+Optimized on & all $10\,000$ scenarios (no train/test split) \\
+Forward trading & no \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent\textbf{Not specified in the paper:} storage capacity $c$
+(Figs.~2 and~3 are normalized by $c$), weight initialization,
+output layer activation, exact input normalization method,
+random seeds, and the parameters and calibration of the HJM price model.
+
+\end{document}

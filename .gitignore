@@ -28,6 +28,8 @@ checkpoints/
 *.fls
 *.bbl
 *.blg
+*.bcf
+*.run.xml
 
 # OS / editors
 .DS_Store

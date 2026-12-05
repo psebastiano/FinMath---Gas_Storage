@@ -1,0 +1,765 @@
+
+\documentclass[
+    11pt,
+    a4paper,
+    oneside,
+    english
+]{scrreprt}
+
+% -------------------------------------------------
+% Packages
+% -------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=authoryear]{biblatex}
+
+% Mathematics
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{siunitx}
+\usepackage{newunicodechar}
+\newunicodechar{τ}{\tau}
+
+% Page layout
+\usepackage{geometry}
+\geometry{
+    left=3cm,
+    right=2.5cm,
+    top=2.5cm,
+    bottom=2.5cm
+}
+
+\usepackage{setspace}
+\onehalfspacing
+
+% Figures and tables
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+
+\captionsetup[table]{
+    position=below,
+    skip=8pt,
+    font=small,
+    labelfont=bf
+}
+
+% Algorithms
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+% Bibliography
+\usepackage[
+    backend=biber,
+    style=apa
+]{biblatex}
+
+\addbibresource{literatur.bib}
+
+% Hyperlinks and references
+\usepackage[hidelinks]{hyperref}
+\usepackage{cleveref}
+
+% Table formatting
+\definecolor{gruppe}{gray}{0.92}
+
+\newcommand{\gruppe}[1]{%
+    \rowcolor{gruppe}
+    \multicolumn{2}{@{\hspace{6pt}}l}{\textbf{#1}}\\
+}
+
+% -------------------------------------------------
+% Thesis information
+% -------------------------------------------------
+\newcommand{\reporttitle}{
+    Deep Learning for Gas Storage Optimization:
+    Modeling, Methods, and Numerical Analysis
+}
+
+\newcommand{\authorone}{Patrice Sebastiano}
+\newcommand{\authortwo}{Gabriel Weindauer}
+
+\newcommand{\studentidone}{13333492}
+\newcommand{\studentidtwo}{87654321}
+
+\newcommand{\degreeprogram}{Statistics and Data Science}
+
+\newcommand{\university}{
+    Ludwig Maximilian University of Munich
+}
+
+\newcommand{\supervisor}{Dr. Zhipeng Huang}
+\newcommand{\semester}{Winter Semester 2026/2027}
+\newcommand{\submissiondate}{10. December 2026}
+
+% -------------------------------------------------
+% Document
+% -------------------------------------------------
+\begin{document}
+
+% -------------------------------------------------
+% Title page
+% -------------------------------------------------
+\begin{titlepage}
+    \centering
+
+    \vspace{1cm}
+
+    {\Huge
+    Ludwig Maximilian University of Munich
+    \par}
+
+    \vspace{1cm}
+
+    {\large
+    Faculty of Mathematics,
+    Informatics and Statistics
+    \par}
+
+    \vspace{2cm}
+
+    % LMU logo
+    \includegraphics[width=7cm]{
+        f9a4fc48-199b-499b-9bbd-0dcc0b47c90c (1).png
+    }
+
+    \vspace{2cm}
+
+    {\Huge
+    \textbf{\reporttitle}
+    \par}
+
+    \vspace{1cm}
+
+    {\Large Seminar Report\par}
+
+    \vfill
+
+    \begin{tabular}{ll}
+        Course: & Machine Learning in Financial Mathematices \\
+        Supervisor: & \supervisor \\
+        Semester: & \semester \\[0.4cm]
+
+        Author 1: & \authorone\ (\studentidone) \\
+        Author 2: & \authortwo\ (\studentidtwo) \\[0.4cm]
+
+        
+        Submission Date: & \submissiondate \\
+    \end{tabular}
+
+    \vfill
+
+\end{titlepage}
+
+% -------------------------------------------------
+% Table of contents
+% -------------------------------------------------
+\tableofcontents
+\clearpage
+
+\chapter{Introduction}
+\\Natural gas, a fossil fuel formed over millions of years, plays a central role in modern society. Its applications range from heating and electricity generation to industrial production, such as the manufacturing of fertilizers. In addition to its economic importance, natural gas also has considerable geopolitical significance due to existing dependencies on imports.
+\\Beyond geopolitical factors, natural gas demand and market prices are subject to seasonal fluctuations. These price differences can be economically exploited through the strategic injection and withdrawal of natural gas into and from storage facilities. The challenge is to identify profitable trading strategies under uncertain market conditions and technical constraints.
+\\Established mathematical methods, such as the Least-Squares Monte Carlo (LSMC) method, are already used to address this optimization problem. However, recent advances in artificial intelligence offer new possibilities. In particular, deep learning, a subfield of machine learning based on artificial neural networks, enables the development of trading strategies by learning from simulated market scenarios.
+\\This seminar paper examines the article *A deep learning model for gas storage optimization* by Curin et al. (2021), which investigates such an approach to optimizing gas storage operations.
+\\First, the theoretical foundations of the natural gas market and the underlying mathematical optimization problem are introduced. Subsequently, the two models presented in the original paper are examined and independently implemented. Finally, the obtained results are compared with those of the original study and critically discussed.
+% ==================================================
+% 2 Theoretical Background (approx. 2--3 pages)
+% ==================================================
+
+\chapter{Theoretical Background}
+\\This chapter introduces the theoretical foundations of natural gas storage optimization. First, the operating principles of gas storage facilities and the structure of natural gas markets are explained. Subsequently, the underlying optimization problem and established methods for determining optimal trading strategies are presented.
+
+\section{Natural Gas Storage and Gas Markets}
+
+\subsection{Natural Gas Storage Facilities}
+\\Before addressing the optimization problem, it is necessary to specify the type of gas storage considered in this study. Small-scale storage facilities primarily serving local demand, as well as temporary storage options such as liquefied natural gas (LNG) tankers, are not considered. Instead, the focus lies on large-scale underground storage facilities connected to the pipeline network, allowing for regular injection and withdrawal of substantial quantities of natural gas.
+\\Three main types of underground natural gas storage facilities can be distinguished: depleted gas and oil fields, aquifers, and salt caverns. These facilities enable large quantities of natural gas to be stored and subsequently released according to market demand.
+\\However, the total storage volume is not fully available for commercial use. A distinction is made between cushion gas and working gas. Cushion gas refers to the permanent gas inventory required to maintain sufficient pressure within the storage facility, whereas working gas represents the volume available for injection and withdrawal. Throughout this study, the storage capacity $c$ refers exclusively to the working gas capacity.
+\\
+In addition to the storage capacity $c$, the operation of a gas storage facility is subject to technical and economic constraints. The maximum daily injection rate is denoted by $u_k > 0$, while the maximum withdrawal is represented by the lower bound $l_k < 0$, where $k$ denotes the respective trading day. Furthermore, injection and withdrawal incur variable costs, modeled through a proportional cost factor $\kappa$. Fixed costs $C$ may additionally arise from the operation and maintenance of the storage facility.
+
+\subsection{Natural Gas Markets}
+\\Natural gas can be traded on both the spot market and the forward market.
+\\The spot market enables short-term purchases and sales of natural gas. In the context of this study, day-ahead prices are used as a proxy for spot prices. These represent the prices at which natural gas can be traded for delivery on the following day.
+\\In contrast, the forward market allows market participants to agree on prices for future delivery periods. Forward contracts can therefore be used to hedge against future price fluctuations or to exploit anticipated market developments. For example, a market participant may purchase natural gas in August for delivery in January, anticipating higher winter demand or potential supply shortages.
+\\Natural gas prices typically exhibit seasonal patterns. Due to increased heating demand, prices tend to be higher during winter and lower during summer. Similar seasonal patterns can frequently be observed in forward curves, as illustrated in Figure~\ref{fig:seasonality}.
+\\These seasonal characteristics, together with stochastic price fluctuations, are relevant for the generation of price scenarios used to train the deep learning models presented in subsequent chapters.
+
+\section{Classical Valuation Methods}
+\label{sec:classical_valuation_methods}
+Several classical valuation and optimisation methods have been 
+developed to address the problem of optimal natural gas storage 
+operation. The objective of these methods is to determine an 
+optimal trading strategy for gas injection and withdrawal, taking 
+into account stochastic gas price dynamics as well as the technical 
+and contractual constraints of the storage facility.
+\\
+\\A widely established approach in the literature is the 
+Least-Squares Monte Carlo (LSMC) method, which combines Monte Carlo 
+simulation with regression-based dynamic programming. Initially, 
+a set of potential future gas price paths is simulated. The 
+optimisation problem is subsequently solved through backward 
+recursion from the end of the trading horizon to its beginning. 
+At each decision time, the conditional expected value of future 
+returns, referred to as the continuation value, is approximated 
+using least-squares regression. Based on this approximation, 
+the optimal injection and withdrawal volumes are determined.
+Another approach is based on stochastic optimal control theory 
+and Hamilton--Jacobi--Bellman (HJB) equations. Within this 
+framework, the optimisation problem is described by a value 
+function representing the maximum attainable expected utility 
+conditional on the current state of the system. Regression-based 
+methods, such as Support Vector Regression (SVR), can be employed 
+to numerically approximate value functions or continuation values.
+In the study by \textcite{curin2021deep}, the LSMC method serves 
+as a benchmark for evaluating the performance of the proposed 
+Deep Hedging approach. This comparison allows an assessment of 
+whether trading strategies learned through neural networks can 
+compete with established optimisation methods.
+\\A major limitation of classical optimisation methods is that 
+their computational complexity can increase substantially with 
+the dimensionality of the state space. This phenomenon is commonly 
+referred to as the \textit{curse of dimensionality}. In particular, 
+the incorporation of forward contracts and additional market 
+information increases the dimensionality and complexity of the 
+underlying optimisation problem.
+\\
+The Deep Hedging approach provides an alternative solution by 
+directly approximating trading strategies through neural networks, 
+without requiring an explicit discretisation of the entire state 
+space or the computation of intermediate value functions. 
+This can mitigate the effects of the curse of dimensionality, 
+making Deep Hedging particularly attractive for high-dimensional 
+stochastic optimisation problems.
+
+\chapter{Model and Methodology}
+\section{Storage Problem}
+\label{sec:storage_problem}
+
+Before introducing the SMod and SFMod models, the fundamental 
+conditions associated with the operation of a natural gas storage 
+facility are presented and formulated mathematically. To this end, 
+the underlying market prices, trading decisions, and technical and 
+contractual storage constraints are introduced. Based on these 
+definitions, the corresponding optimisation problem is formulated.
+
+\subsubsection*{Spot Prices}
+
+Spot prices constitute an essential basis for trading decisions 
+in both the SMod and SFMod models. Day-ahead prices are used as 
+an approximation of spot prices, as their short delivery horizon 
+provides a suitable representation of the spot market. Accordingly, 
+the spot price process is defined as
+
+\begin{equation}
+    S_k
+    =
+    \left(F(k,k+1,k+1)\right)_{k \in \mathcal{T}}.
+    \label{eq:spot_price}
+\end{equation}
+\noindent
+Here, 3.1 denotes the price agreed upon on trading 
+day $k$ for the delivery of natural gas on the subsequent day 
+\parencite[6]{curin2021deep}.
+
+\subsubsection*{Trading Decisions and Storage Level}
+
+The trading action $h_k^S$ represents the amount of natural gas 
+injected into or withdrawn from the storage facility on trading 
+day $k$. The traded volume is measured in MWh, where positive 
+values ($h_k^S > 0$) correspond to injections and negative values 
+($h_k^S < 0$) correspond to withdrawals. The trading action $h_k^S$ is $\mathcal{F}_k$-measurable, ensuring 
+that trading decisions are based exclusively on information 
+available at time $k$.
+\\
+\\The trading strategy $\widetilde{H}^S$ over the entire trading 
+horizon and the resulting storage level $H_n^S$ at time $n$ 
+are defined as
+
+\begin{equation}
+    \widetilde{H}^S
+    =
+    \{h_0^S,\ldots,h_{K-1}^S\},
+    \qquad
+    H_n^S
+    =
+    \sum_{k=0}^{n-1} h_k^S.
+    \label{eq:trading_strategy}
+\end{equation}
+\noindent
+Hence, the storage level is determined by the cumulative volume 
+of all previous injections and withdrawals 
+\parencite[6]{curin2021deep}.
+
+\subsubsection*{Technical and Contractual Constraints}
+
+The operation of a natural gas storage facility is subject to 
+various technical and contractual constraints. First, the 
+storage facility is assumed to be empty at both the beginning 
+and the end of the trading horizon:
+
+\begin{equation}
+    H_0^S = H_K^S = 0.
+    \label{eq:storage_boundary}
+\end{equation}
+\\A violation of the terminal storage condition would result in 
+a contractually agreed penalty.
+Furthermore, the storage level is limited by the maximum 
+storage capacity $c$, while the daily injection and withdrawal 
+volumes are subject to technical restrictions. These constraints 
+can be expressed as
+
+\begin{equation}
+    0 \leq H_k^S \leq c,
+    \qquad
+    \ell_k \leq h_k^S \leq u_k,
+    \label{eq:storage_constraints}
+\end{equation}
+\noindent
+where $\ell_k$ and $u_k$ denote the lower and upper bounds 
+of the admissible daily trading volume, respectively.
+The storage capacity constraint and the daily injection and 
+withdrawal constraints can be combined into a single admissible 
+action interval:
+\begin{equation}
+    \widetilde{\ell}_k
+    \leq h_k^S
+    \leq \widetilde{u}_k,
+    \label{eq:admissible_action}
+\end{equation}
+\noindent
+where the effective lower and upper bounds are given by
+\begin{align}
+    \widetilde{\ell}_k
+    &= \max\{\ell_k,-H_k^S\},
+    \label{eq:lower_bound}\\
+    \widetilde{u}_k
+    &= \min\{u_k,c-H_k^S\}.
+    \label{eq:upper_bound}
+\end{align}
+\noindent
+This formulation accounts for both the technical injection and 
+withdrawal limits and the current storage level when determining 
+the admissible trading actions \parencite[7]{curin2021deep}.
+
+\subsubsection*{Profit and Loss}
+\\The financial outcome of a trading strategy, referred to as 
+profit and loss (P\&L), is determined by the cumulative cash 
+flows resulting from all transactions executed in the spot 
+market. The terminal wealth is therefore given by
+
+\begin{equation}
+    W_{K-1}
+    =
+    -\sum_{k=0}^{K-1} h_k^S S_k.
+    \label{eq:terminal_wealth}
+\end{equation}
+\noindent
+The negative sign reflects the direction of the corresponding 
+cash flows. While injections require the purchase of natural 
+gas and therefore generate cash outflows, withdrawals allow 
+the previously stored gas to be sold, resulting in cash inflows 
+\parencite[6]{curin2021deep}.
+
+\subsubsection*{Optimisation Problem}
+\\Based on the definitions and constraints introduced above, 
+the objective of the storage operator is to determine an 
+admissible trading strategy $\widetilde{H}^S$ that maximises 
+the expected utility of terminal wealth.
+
+The resulting optimisation problem can be formulated as
+
+\begin{equation}
+\begin{aligned}
+    \max_{\widetilde{H}^S} \quad
+    & \mathbb{E}^{\mathbb{P}}
+    \left[U(W_{K-1})\right] \\[6pt]
+    \text{subject to} \quad
+    & W_{K-1}
+    = -\sum_{k=0}^{K-1} h_k^S S_k, \\[4pt]
+    & H_{k+1}^S = H_k^S + h_k^S, \\[4pt]
+    & H_0^S = H_K^S = 0, \\[4pt]
+    & \widetilde{\ell}_k
+    \leq h_k^S
+    \leq \widetilde{u}_k, \\[4pt]
+    & h_k^S \text{ is } \mathcal{F}_k\text{-measurable},
+\end{aligned}
+\label{eq:storage_optimisation}
+\end{equation}
+\noindent
+where $U(\cdot)$ denotes the utility function of the storage 
+operator and the time-dependent constraints apply to all 
+trading days $k=0,\ldots,K-1$.
+\\The optimisation problem presented above forms the mathematical 
+foundation of the SMod model, which considers trading exclusively 
+in the spot market. The SFMod model subsequently extends this 
+framework by incorporating the possibility of trading forward 
+contracts.
+
+
+\section{Deep Hedging Approach}
+\label{sec:deep_hedging}
+
+The storage problem formulated in the previous section represents 
+a stochastic optimisation problem whose objective is to determine 
+an admissible trading strategy that maximises the expected utility 
+of terminal wealth. Due to the stochastic dynamics of natural gas 
+prices and the temporal dependence of trading decisions, solving 
+this problem using classical optimisation methods can be 
+computationally demanding.
+
+To address this problem, \textcite{curin2021deep} employ the 
+Deep Hedging approach, in which the trading strategy is 
+parameterised and approximated using neural networks. Rather than 
+optimising directly over the set of all admissible trading 
+strategies, the original optimisation problem is reduced to 
+determining suitable network parameters.
+
+For this purpose, feedforward neural networks are employed. 
+Such a neural network is defined as a mapping
+$g_\theta: \mathbb{R}^{d_0} \rightarrow \mathbb{R}^{d_L}$ 
+and can be expressed mathematically as
+
+\begin{equation}
+    g_\theta(x)
+    =
+    A_L \circ \phi \circ A_{L-1}
+    \circ \ldots \circ \phi \circ A_1(x),
+    \label{eq:feedforward_network}
+\end{equation}
+
+where
+
+\begin{itemize}
+    \item $L \in \mathbb{N}$ denotes the number of layers, 
+    of which $L-1$ are hidden layers,
+
+    \item $\phi(\cdot)$ denotes a non-linear activation function 
+    applied component-wise, such as the sigmoid function 
+    $\phi(x) = (1+e^{-x})^{-1}$,
+
+    \item $A_l$, $l=1,\ldots,L$, denotes the affine mappings 
+    between the respective layer dimensions,
+
+    \item $\theta \in \mathbb{R}^{q}$ contains all trainable 
+    parameters of the neural network.
+\end{itemize}
+
+The affine mappings of the individual layers are given by
+
+\begin{equation}
+    A_l(x) = W_l x + b_l,
+    \label{eq:affine_mapping}
+\end{equation}
+
+where $W_l$ denotes the weight matrix and $b_l$ the bias vector 
+of the respective layer. By combining affine mappings with 
+non-linear activation functions, neural networks are capable 
+of approximating complex relationships between input variables 
+and the resulting trading decisions 
+\parencite[6]{curin2021deep}.
+
+In the context of the natural gas storage problem, the neural 
+networks receive the market and storage information available 
+at the respective trading time as input. Based on this 
+information, the trading decisions are determined, while 
+the technical and contractual constraints of the storage 
+facility must remain satisfied.
+
+By parameterising the trading strategy, the original 
+optimisation problem can be reformulated as a parametric 
+optimisation problem:
+
+\begin{equation}
+    \max_{\theta \in \Theta}
+    \mathbb{E}^{\mathbb{P}}
+    \left[
+        U\left(W_{K-1}(\theta)\right)
+    \right],
+    \label{eq:deep_hedging_optimisation}
+\end{equation}
+
+where $\Theta$ denotes the parameter space associated with 
+admissible trading strategies and $W_{K-1}(\theta)$ represents 
+the terminal wealth resulting from the parameterised trading 
+strategy. During training, the network parameters are 
+iteratively adjusted to maximise the expected utility based 
+on the available price paths.
+
+A key advantage of the Deep Hedging approach over classical 
+dynamic programming methods is that the trading strategy 
+is approximated directly, without the need to determine 
+intermediate value functions. Furthermore, the approach 
+does not require an explicit Markov assumption regarding 
+the underlying market dynamics \parencite{curin2021deep}.
+
+The approach described above provides the methodological 
+foundation for the SMod and SFMod models introduced in the 
+following sections, which differ primarily in terms of 
+the market information and trading opportunities considered.
+
+\section{Spot Model (SMod)}
+
+
+\subsection{Neural Network Architecture and Training}
+
+Each trading action $h_k^S$ is approximated by a neural network 
+$g_k^\theta$. The network receives three inputs: the current trading 
+day $k$, the current storage level $H_k^S$, and the current spot 
+price $S_k$. Its scalar output determines the trading action:
+
+\begin{equation}
+    h_k^S \approx g_k^\theta(k,H_k^S,S_k).
+\end{equation}
+
+The individual neural networks constitute the approximated trading 
+strategy:
+
+\begin{equation}
+    \tilde{G}^\theta =
+    \{g_0^\theta,\ldots,g_{K-1}^\theta\}.
+\end{equation}
+\noindent
+Multiple trading days may share the same neural network parameters 
+(parameter sharing), thereby reducing the number of trainable 
+parameters. To ensure a fast and stable learning process, the input 
+variables are normalized. During training, the network parameters 
+$\theta$ are optimized to maximize the expected utility of terminal 
+wealth.
+\\
+\\Following \textcite{curin2021deep}, the spot-only model (SMod)
+is trained on a set of spot price trajectories over a
+predefined trading horizon. The objective is to approximate
+an optimal injection and withdrawal strategy while satisfying
+the operational and physical constraints of the gas storage
+facility.
+\\The model architecture consists of $N$ neural subnetworks,
+whose depth and width can be specified as hyperparameters.
+The input variables comprise the current time step $k$,
+the storage inventory $H_k^S$, and the current spot price
+$S_k$.
+\\The network parameters $\theta$ are optimized using the
+Adam optimizer by minimizing the negative expected utility
+of terminal wealth over mini-batches $B$ of training
+scenarios:
+
+\begin{equation}
+    \mathcal{L}(\theta)
+    = -\frac{1}{|B|}
+    \sum_{i \in B} U(W_{K-1}^{i,\theta}).
+\end{equation}
+\noindent
+To account for risk aversion, an exponential utility
+function can be employed:
+
+\begin{equation}
+    U(x) = \frac{1-e^{-rx}}{r}, \qquad r>0,
+\end{equation}
+\noindent
+where $r$ denotes the risk aversion parameter. The training configuration is determined by the network
+architecture and additional hyperparameters, including
+the learning rate, batch size, and number of training
+epochs \parencite[8--10]{curin2021}.
+
+
+
+\section{Spot and Forward Model (SFMod)}
+
+% Forward trades
+% Monthly delivery
+% Parameter $\alpha$
+
+
+% ==================================================
+% 5 Numerical Results (approx. 3--4 pages)
+% ==================================================
+
+\chapter{Numerical Results}
+\section{Experimental Setup}
+\label{sec:experimental_setup}
+
+The primary objective of the experimental study is to implement the 
+SMod and SFMod models introduced in the original paper and to reproduce 
+the corresponding experimental setup. Based on this initial 
+reproduction, further experiments are conducted to investigate the 
+behaviour of both models under varying conditions. Since the data used 
+in the original study were provided by a company called Axpo Solutions AG and are not available 
+for this work, simulated price data are employed instead. \parencite[8]{curin2021}The structure 
+of the simulated dataset follows that of the original paper to ensure 
+comparability of the experimental framework.
+
+\subsection*{Data Generation}
+
+The spot prices are simulated using a stochastic price model consisting 
+of a deterministic seasonal component and a stochastic component. 
+The seasonal component is represented by a cosine function with a 
+baseline price level of 18~EUR/MWh and an amplitude of 2~EUR/MWh. 
+The phase shift is chosen such that the seasonal maximum occurs 
+approximately on day 290 of the simulation horizon, reflecting higher 
+natural gas prices during the winter months.
+\\The stochastic component is modelled using an Ornstein--Uhlenbeck 
+(OU) process on the logarithmic price scale. Accordingly, the spot 
+price is defined as
+
+\begin{equation}
+    \log S_k = m_k + X_k, 
+    \qquad X_0 = 0,
+    \label{eq:spot_price_model}
+\end{equation}
+\noindent
+where $m_k$ denotes the deterministic seasonal component on the 
+logarithmic price scale and $X_k$ represents the stochastic deviation 
+from this component. The simulation is performed using an exact 
+discretisation of the OU process with normally distributed random 
+variables. The parameterisation of the stochastic process is based on historical 
+TTF front-month prices covering the period from October 2017 to 
+December 2019. The mean-reversion parameter is set to 
+$\theta = 0.0035$ per day, corresponding to a half-life of approximately 
+200 days. The volatility parameter is set to $\sigma = 0.0275$ 
+under daily time scaling, corresponding to an annualised volatility 
+of approximately 53\%. The mean-reverting property of the OU process 
+ensures that stochastic deviations tend to revert towards the 
+deterministic seasonal component over time.
+The simulation horizon comprises 351 days, divided into twelve 
+approximately equal months. A total of 1,000 independent price paths 
+are generated using Monte Carlo simulation.
+
+\subsection*{Data Structure}
+
+The simulated spot prices are stored in a matrix of dimension 
+$10{,}000 \times 351$, where each row represents an individual simulated 
+price path and each column corresponds to a particular time step.
+\\In addition, a forward price matrix of identical dimensions is 
+constructed. The forward prices correspond to contracts with delivery 
+in the subsequent month and therefore represent front-month contracts. 
+They are derived analytically from the conditional expectations of 
+future spot prices. For a fixed delivery period, the resulting forward 
+price process satisfies the martingale property under the underlying 
+probability measure.
+\\Since no subsequent delivery month is available within the simulation 
+horizon during the final month, the corresponding entries in the 
+forward price matrix are represented as missing values (NaN).
+To ensure reproducibility and consistent initial conditions across 
+all experiments, a fixed random seed of 0 is used for data generation. 
+The resulting dataset serves as the common basis for all subsequent 
+experimental investigations.
+
+\subsection*{Model Architecture and Parameterisation}
+
+The implementation of SMod and SFMod follows the model architecture 
+described in the original paper. While SMod considers trading exclusively 
+in the spot market, SFMod additionally incorporates the possibility of 
+trading forward contracts.
+\\The input variables of SMod consist of the current time step $k$, 
+the storage inventory level $H$, and the current spot price $S$. 
+For SFMod, the input structure is extended to include the current 
+forward price $F$.
+\\The parameter $r$ is set to 3 for SMod and to 10 for SFMod. 
+Furthermore, two different values of the parameter $\alpha$,
+
+\begin{equation}
+    \alpha \in \{0.1, 0.5\},
+\end{equation}
+\noindent
+are considered for SFMod. This parameter determines the maximum 
+permitted trading volume per forward transaction.
+For both models, a separate neural network is employed for each month, 
+resulting in a total of twelve neural networks per model. Each network 
+consists of a single hidden layer containing 16 neurons.
+The maximum storage capacity is set to 250,000~MWh. The remaining 
+storage parameters are set to $\kappa = 0$ and $C = 0$ in accordance 
+with the baseline configuration.
+
+\subsection*{Training Configuration}
+
+Following the experimental setup of the original paper, the simulated 
+dataset is divided into training and test sets using a 90:10 split. 
+Consequently, 9000 simulated price paths are used for training, while 
+the remaining 1000 paths are reserved for out-of-sample evaluation.
+
+The network parameters are optimised using the Adam optimisation 
+algorithm with a learning rate of 0.05. The training procedure consists 
+of 1,000 epochs with a batch size of 64. Within each training batch, 
+price paths are randomly sampled with replacement from the training 
+dataset. A fixed random seed of 0 is also employed during training.
+\\The loss function is defined as the negative expected utility of the 
+profit and loss (P\&L) generated by the respective trading strategy:
+
+\begin{equation}
+    \mathcal{L}(\boldsymbol{w})
+    =
+    -\mathbb{E}
+    \left[
+        U\left(\mathrm{P\&L}(\boldsymbol{w})\right)
+    \right],
+    \label{eq:loss_function}
+\end{equation}
+
+where $\boldsymbol{w}$ denotes the trainable network parameters and 
+$U(\cdot)$ represents the utility function. Minimising the loss 
+function therefore corresponds to maximising the expected utility 
+of the trading strategy.
+Following the training procedure, the learned trading strategies 
+are evaluated on the independent test dataset.
+The experimental configuration described above serves as the baseline 
+scenario for all subsequent experiments. Based on this configuration, 
+individual model parameters and market conditions can be systematically 
+varied to investigate their impact on the performance of both models.
+
+
+\section{Spot Model and Comparison with Benchmarks}
+
+% Least Squares Monte Carlo (LSMC)
+% Intrinsic valuation
+% Perfect foresight
+
+\section{Spot and Forward Model: The Impact of 
+\texorpdfstring{$\alpha$}{alpha}}
+
+% Impact of the parameter alpha
+% Profit distribution
+% Risk analysis
+
+
+% ==================================================
+% 6 Discussion and Conclusion (approx. 1--2 pages)
+% ==================================================
+
+\chapter{Discussion and Conclusion}
+
+\section{Strengths, Limitations and Practical Applicability}
+
+% Strengths of the deep learning approach
+% Limitations
+% Practical applicability
+
+\section{Conclusion and Outlook} 
+
+% Summary of key findings
+% Answer to the research question
+% Directions for future research
+
+
+% ==================================================
+% References
+% ==================================================
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{References}
+\renewcommand{\bibname}{References}
+
+\bibliographystyle{plain}
+\bibliography{literature}
+
+\end{document}
+
+
+
+

@@ -7,7 +7,9 @@
       "k",
       "H",
       "S",
-      "F"
+      "F",
+      "Z",
+      "ZF"
     ],
     "net_sharing": "month",
     "hidden": 16,

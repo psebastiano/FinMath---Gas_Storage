@@ -1,0 +1,1308 @@
+
+\documentclass[
+    11pt,
+    a4paper,
+    oneside,
+    english
+]{scrreprt}
+
+% -------------------------------------------------
+% Packages
+% -------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=authoryear]{biblatex}
+
+% Mathematics
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{siunitx}
+\usepackage{newunicodechar}
+\newunicodechar{τ}{\tau}
+
+% Page layout
+\usepackage{geometry}
+\geometry{
+    left=3cm,
+    right=2.5cm,
+    top=2.5cm,
+    bottom=2.5cm
+}
+
+\usepackage{setspace}
+\onehalfspacing
+
+% Figures and tables
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+
+\captionsetup[table]{
+    position=below,
+    skip=8pt,
+    font=small,
+    labelfont=bf
+}
+
+% Algorithms
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+% Bibliography
+\usepackage[
+    backend=biber,
+    style=apa
+]{biblatex}
+
+\addbibresource{literatur.bib}
+
+% Hyperlinks and references
+\usepackage[hidelinks]{hyperref}
+\usepackage{cleveref}
+
+% Table formatting
+\definecolor{gruppe}{gray}{0.92}
+
+\newcommand{\gruppe}[1]{%
+    \rowcolor{gruppe}
+    \multicolumn{2}{@{\hspace{6pt}}l}{\textbf{#1}}\\
+}
+
+% -------------------------------------------------
+% Thesis information
+% -------------------------------------------------
+\newcommand{\reporttitle}{
+    Deep Learning for Gas Storage Optimization:
+    Modeling, Methods, and Numerical Analysis
+}
+
+\newcommand{\authorone}{Patrice Sebastiano}
+\newcommand{\authortwo}{Gabriel Weindauer}
+
+\newcommand{\studentidone}{13333492}
+\newcommand{\studentidtwo}{87654321}
+
+\newcommand{\degreeprogram}{Statistics and Data Science}
+
+\newcommand{\university}{
+    Ludwig Maximilian University of Munich
+}
+
+\newcommand{\supervisor}{Dr. Zhipeng Huang}
+\newcommand{\semester}{Winter Semester 2026/2027}
+\newcommand{\submissiondate}{10. December 2026}
+
+% -------------------------------------------------
+% Document
+% -------------------------------------------------
+\begin{document}
+
+% -------------------------------------------------
+% Title page
+% -------------------------------------------------
+\begin{titlepage}
+    \centering
+
+    \vspace{1cm}
+
+    {\Huge
+    Ludwig Maximilian University of Munich
+    \par}
+
+    \vspace{1cm}
+
+    {\large
+    Faculty of Mathematics,
+    Informatics and Statistics
+    \par}
+
+    \vspace{2cm}
+
+    % LMU logo
+    \includegraphics[width=7cm]{
+        f9a4fc48-199b-499b-9bbd-0dcc0b47c90c (1).png
+    }
+
+    \vspace{2cm}
+
+    {\Huge
+    \textbf{\reporttitle}
+    \par}
+
+    \vspace{1cm}
+
+    {\Large Seminar Report\par}
+
+    \vfill
+
+    \begin{tabular}{ll}
+        Course: & Machine Learning in Financial Mathematices \\
+        Supervisor: & \supervisor \\
+        Semester: & \semester \\[0.4cm]
+
+        Author 1: & \authorone\ (\studentidone) \\
+        Author 2: & \authortwo\ (\studentidtwo) \\[0.4cm]
+
+        
+        Submission Date: & \submissiondate \\
+    \end{tabular}
+
+    \vfill
+
+\end{titlepage}
+
+% -------------------------------------------------
+% Table of contents
+% -------------------------------------------------
+\tableofcontents
+\clearpage
+
+\chapter{Introduction}
+\\Natural gas, a fossil fuel formed over millions of years, plays a central role in modern society. Its applications range from heating and electricity generation to industrial production, such as the manufacturing of fertilizers. In addition to its economic importance, natural gas also has considerable geopolitical significance due to existing dependencies on imports.
+\\Beyond geopolitical factors, natural gas demand and market prices are subject to seasonal fluctuations. These price differences can be economically exploited through the strategic injection and withdrawal of natural gas into and from storage facilities. The challenge is to identify profitable trading strategies under uncertain market conditions and technical constraints.
+\\Established mathematical methods, such as the Least-Squares Monte Carlo (LSMC) method, are already used to address this optimization problem. However, recent advances in artificial intelligence offer new possibilities. In particular, deep learning, a subfield of machine learning based on artificial neural networks, enables the development of trading strategies by learning from simulated market scenarios.
+\\This seminar paper examines the article *A deep learning model for gas storage optimization* by Curin et al. (2021), which investigates such an approach to optimizing gas storage operations.
+\\First, the theoretical foundations of the natural gas market and the underlying mathematical optimization problem are introduced. Subsequently, the two models presented in the original paper are examined and independently implemented. Finally, the obtained results are compared with those of the original study and critically discussed.
+% ==================================================
+% 2 Theoretical Background (approx. 2--3 pages)
+% ==================================================
+
+\chapter{Theoretical Background}
+\\This chapter introduces the theoretical foundations of natural gas storage optimization. First, the operating principles of gas storage facilities and the structure of natural gas markets are explained. Subsequently, the underlying optimization problem and established methods for determining optimal trading strategies are presented.
+
+\section{Natural Gas Storage and Gas Markets}
+
+\subsection{Natural Gas Storage Facilities}
+\\Before addressing the optimization problem, it is necessary to specify the type of gas storage considered in this study. Small-scale storage facilities primarily serving local demand, as well as temporary storage options such as liquefied natural gas (LNG) tankers, are not considered. Instead, the focus lies on large-scale underground storage facilities connected to the pipeline network, allowing for regular injection and withdrawal of substantial quantities of natural gas.
+\\Three main types of underground natural gas storage facilities can be distinguished: depleted gas and oil fields, aquifers, and salt caverns. These facilities enable large quantities of natural gas to be stored and subsequently released according to market demand.
+\\However, the total storage volume is not fully available for commercial use. A distinction is made between cushion gas and working gas. Cushion gas refers to the permanent gas inventory required to maintain sufficient pressure within the storage facility, whereas working gas represents the volume available for injection and withdrawal. Throughout this study, the storage capacity $c$ refers exclusively to the working gas capacity.
+\\
+In addition to the storage capacity $c$, the operation of a gas storage facility is subject to technical and economic constraints. The maximum daily injection rate is denoted by $u_k > 0$, while the maximum withdrawal is represented by the lower bound $l_k < 0$, where $k$ denotes the respective trading day. Furthermore, injection and withdrawal incur variable costs, modeled through a proportional cost factor $\kappa$. Fixed costs $C$ may additionally arise from the operation and maintenance of the storage facility.
+
+\subsection{Natural Gas Markets}
+\\Natural gas can be traded on both the spot market and the forward market.
+\\The spot market enables short-term purchases and sales of natural gas. In the context of this study, day-ahead prices are used as a proxy for spot prices. These represent the prices at which natural gas can be traded for delivery on the following day.
+\\In contrast, the forward market allows market participants to agree on prices for future delivery periods. Forward contracts can therefore be used to hedge against future price fluctuations or to exploit anticipated market developments. For example, a market participant may purchase natural gas in August for delivery in January, anticipating higher winter demand or potential supply shortages.
+\\Natural gas prices typically exhibit seasonal patterns. Due to increased heating demand, prices tend to be higher during winter and lower during summer. Similar seasonal patterns can frequently be observed in forward curves, as illustrated in Figure~\ref{fig:seasonality}.
+\\These seasonal characteristics, together with stochastic price fluctuations, are relevant for the generation of price scenarios used to train the deep learning models presented in subsequent chapters.
+
+\section{Classical Valuation Methods}
+\label{sec:classical_valuation_methods}
+Several classical valuation and optimisation methods have been 
+developed to address the problem of optimal natural gas storage 
+operation. The objective of these methods is to determine an 
+optimal trading strategy for gas injection and withdrawal, taking 
+into account stochastic gas price dynamics as well as the technical 
+and contractual constraints of the storage facility.
+\\
+\\A widely established approach in the literature is the 
+Least-Squares Monte Carlo (LSMC) method, which combines Monte Carlo 
+simulation with regression-based dynamic programming. Initially, 
+a set of potential future gas price paths is simulated. The 
+optimisation problem is subsequently solved through backward 
+recursion from the end of the trading horizon to its beginning. 
+At each decision time, the conditional expected value of future 
+returns, referred to as the continuation value, is approximated 
+using least-squares regression. Based on this approximation, 
+the optimal injection and withdrawal volumes are determined.
+Another approach is based on stochastic optimal control theory 
+and Hamilton--Jacobi--Bellman (HJB) equations. Within this 
+framework, the optimisation problem is described by a value 
+function representing the maximum attainable expected utility 
+conditional on the current state of the system. Regression-based 
+methods, such as Support Vector Regression (SVR), can be employed 
+to numerically approximate value functions or continuation values.
+In the study by \textcite{curin2021deep}, the LSMC method serves 
+as a benchmark for evaluating the performance of the proposed 
+Deep Hedging approach. This comparison allows an assessment of 
+whether trading strategies learned through neural networks can 
+compete with established optimisation methods.
+\\A major limitation of classical optimisation methods is that 
+their computational complexity can increase substantially with 
+the dimensionality of the state space. This phenomenon is commonly 
+referred to as the \textit{curse of dimensionality}. In particular, 
+the incorporation of forward contracts and additional market 
+information increases the dimensionality and complexity of the 
+underlying optimisation problem.
+\\
+The Deep Hedging approach provides an alternative solution by 
+directly approximating trading strategies through neural networks, 
+without requiring an explicit discretisation of the entire state 
+space or the computation of intermediate value functions. 
+This can mitigate the effects of the curse of dimensionality, 
+making Deep Hedging particularly attractive for high-dimensional 
+stochastic optimisation problems.
+
+\chapter{Model and Methodology}
+\section{Storage Problem}
+\label{sec:storage_problem}
+
+Before introducing the SMod and SFMod models, the fundamental 
+conditions associated with the operation of a natural gas storage 
+facility are presented and formulated mathematically. To this end, 
+the underlying market prices, trading decisions, and technical and 
+contractual storage constraints are introduced. Based on these 
+definitions, the corresponding optimisation problem is formulated.
+
+\subsubsection*{Spot Prices}
+
+Spot prices constitute an essential basis for trading decisions 
+in both the SMod and SFMod models. Day-ahead prices are used as 
+an approximation of spot prices, as their short delivery horizon 
+provides a suitable representation of the spot market. Accordingly, 
+the spot price process is defined as
+
+\begin{equation}
+    S_k
+    =
+    \left(F(k,k+1,k+1)\right)_{k \in \mathcal{T}}.
+    \label{eq:spot_price}
+\end{equation}
+\noindent
+Here, 3.1 denotes the price agreed upon on trading 
+day $k$ for the delivery of natural gas on the subsequent day 
+\parencite[6]{curin2021deep}.
+
+\subsubsection*{Trading Decisions and Storage Level}
+
+The trading action $h_k^S$ represents the amount of natural gas 
+injected into or withdrawn from the storage facility on trading 
+day $k$. The traded volume is measured in MWh, where positive 
+values ($h_k^S > 0$) correspond to injections and negative values 
+($h_k^S < 0$) correspond to withdrawals. The trading action $h_k^S$ is $\mathcal{F}_k$-measurable, ensuring 
+that trading decisions are based exclusively on information 
+available at time $k$.
+\\
+\\The trading strategy $\widetilde{H}^S$ over the entire trading 
+horizon and the resulting storage level $H_n^S$ at time $n$ 
+are defined as
+
+\begin{equation}
+    \widetilde{H}^S
+    =
+    \{h_0^S,\ldots,h_{K-1}^S\},
+    \qquad
+    H_n^S
+    =
+    \sum_{k=0}^{n-1} h_k^S.
+    \label{eq:trading_strategy}
+\end{equation}
+\noindent
+Hence, the storage level is determined by the cumulative volume 
+of all previous injections and withdrawals 
+\parencite[6]{curin2021deep}.
+
+\subsubsection*{Technical and Contractual Constraints}
+
+The operation of a natural gas storage facility is subject to 
+various technical and contractual constraints. First, the 
+storage facility is assumed to be empty at both the beginning 
+and the end of the trading horizon:
+
+\begin{equation}
+    H_0^S = H_K^S = 0.
+    \label{eq:storage_boundary}
+\end{equation}
+\\A violation of the terminal storage condition would result in 
+a contractually agreed penalty.
+Furthermore, the storage level is limited by the maximum 
+storage capacity $c$, while the daily injection and withdrawal 
+volumes are subject to technical restrictions. These constraints 
+can be expressed as
+
+\begin{equation}
+    0 \leq H_k^S \leq c,
+    \qquad
+    \ell_k \leq h_k^S \leq u_k,
+    \label{eq:storage_constraints}
+\end{equation}
+\noindent
+where $\ell_k$ and $u_k$ denote the lower and upper bounds 
+of the admissible daily trading volume, respectively.
+The storage capacity constraint and the daily injection and 
+withdrawal constraints can be combined into a single admissible 
+action interval:
+\begin{equation}
+    \widetilde{\ell}_k
+    \leq h_k^S
+    \leq \widetilde{u}_k,
+    \label{eq:admissible_action}
+\end{equation}
+\noindent
+where the effective lower and upper bounds are given by
+\begin{align}
+    \widetilde{\ell}_k
+    &= \max\{\ell_k,-H_k^S\},
+    \label{eq:lower_bound}\\
+    \widetilde{u}_k
+    &= \min\{u_k,c-H_k^S\}.
+    \label{eq:upper_bound}
+\end{align}
+\noindent
+This formulation accounts for both the technical injection and 
+withdrawal limits and the current storage level when determining 
+the admissible trading actions \parencite[7]{curin2021deep}.
+
+\subsubsection*{Profit and Loss}
+\\The financial outcome of a trading strategy, referred to as 
+profit and loss (P\&L), is determined by the cumulative cash 
+flows resulting from all transactions executed in the spot 
+market. The terminal wealth is therefore given by
+
+\begin{equation}
+    W_{K-1}
+    =
+    -\sum_{k=0}^{K-1} h_k^S S_k.
+    \label{eq:terminal_wealth}
+\end{equation}
+\noindent
+The negative sign reflects the direction of the corresponding 
+cash flows. While injections require the purchase of natural 
+gas and therefore generate cash outflows, withdrawals allow 
+the previously stored gas to be sold, resulting in cash inflows 
+\parencite[6]{curin2021deep}.
+
+\subsubsection*{Optimisation Problem}
+\\Based on the definitions and constraints introduced above, 
+the objective of the storage operator is to determine an 
+admissible trading strategy $\widetilde{H}^S$ that maximises 
+the expected utility of terminal wealth.
+
+The resulting optimisation problem can be formulated as
+
+\begin{equation}
+\begin{aligned}
+    \max_{\widetilde{H}^S} \quad
+    & \mathbb{E}^{\mathbb{P}}
+    \left[U(W_{K-1})\right] \\[6pt]
+    \text{subject to} \quad
+    & W_{K-1}
+    = -\sum_{k=0}^{K-1} h_k^S S_k, \\[4pt]
+    & H_{k+1}^S = H_k^S + h_k^S, \\[4pt]
+    & H_0^S = H_K^S = 0, \\[4pt]
+    & \widetilde{\ell}_k
+    \leq h_k^S
+    \leq \widetilde{u}_k, \\[4pt]
+    & h_k^S \text{ is } \mathcal{F}_k\text{-measurable},
+\end{aligned}
+\label{eq:storage_optimisation}
+\end{equation}
+\noindent
+where $U(\cdot)$ denotes the utility function of the storage 
+operator and the time-dependent constraints apply to all 
+trading days $k=0,\ldots,K-1$.
+\\The optimisation problem presented above forms the mathematical 
+foundation of the SMod model, which considers trading exclusively 
+in the spot market. The SFMod model subsequently extends this 
+framework by incorporating the possibility of trading forward 
+contracts.
+
+
+\section{Deep Hedging Approach}
+\label{sec:deep_hedging}
+
+The storage problem formulated in the previous section represents 
+a stochastic optimisation problem whose objective is to determine 
+an admissible trading strategy that maximises the expected utility 
+of terminal wealth. Due to the stochastic dynamics of natural gas 
+prices and the temporal dependence of trading decisions, solving 
+this problem using classical optimisation methods can be 
+computationally demanding.
+
+To address this problem, \textcite{curin2021deep} employ the 
+Deep Hedging approach, in which the trading strategy is 
+parameterised and approximated using neural networks. Rather than 
+optimising directly over the set of all admissible trading 
+strategies, the original optimisation problem is reduced to 
+determining suitable network parameters.
+
+For this purpose, feedforward neural networks are employed. 
+Such a neural network is defined as a mapping
+$g_\theta: \mathbb{R}^{d_0} \rightarrow \mathbb{R}^{d_L}$ 
+and can be expressed mathematically as
+
+\begin{equation}
+    g_\theta(x)
+    =
+    A_L \circ \phi \circ A_{L-1}
+    \circ \ldots \circ \phi \circ A_1(x),
+    \label{eq:feedforward_network}
+\end{equation}
+
+where
+
+\begin{itemize}
+    \item $L \in \mathbb{N}$ denotes the number of layers, 
+    of which $L-1$ are hidden layers,
+
+    \item $\phi(\cdot)$ denotes a non-linear activation function 
+    applied component-wise, such as the sigmoid function 
+    $\phi(x) = (1+e^{-x})^{-1}$,
+
+    \item $A_l$, $l=1,\ldots,L$, denotes the affine mappings 
+    between the respective layer dimensions,
+
+    \item $\theta \in \mathbb{R}^{q}$ contains all trainable 
+    parameters of the neural network.
+\end{itemize}
+
+The affine mappings of the individual layers are given by
+
+\begin{equation}
+    A_l(x) = W_l x + b_l,
+    \label{eq:affine_mapping}
+\end{equation}
+
+where $W_l$ denotes the weight matrix and $b_l$ the bias vector 
+of the respective layer. By combining affine mappings with 
+non-linear activation functions, neural networks are capable 
+of approximating complex relationships between input variables 
+and the resulting trading decisions 
+\parencite[6]{curin2021deep}.
+
+In the context of the natural gas storage problem, the neural 
+networks receive the market and storage information available 
+at the respective trading time as input. Based on this 
+information, the trading decisions are determined, while 
+the technical and contractual constraints of the storage 
+facility must remain satisfied.
+
+By parameterising the trading strategy, the original 
+optimisation problem can be reformulated as a parametric 
+optimisation problem:
+
+\begin{equation}
+    \max_{\theta \in \Theta}
+    \mathbb{E}^{\mathbb{P}}
+    \left[
+        U\left(W_{K-1}(\theta)\right)
+    \right],
+    \label{eq:deep_hedging_optimisation}
+\end{equation}
+
+where $\Theta$ denotes the parameter space associated with 
+admissible trading strategies and $W_{K-1}(\theta)$ represents 
+the terminal wealth resulting from the parameterised trading 
+strategy. During training, the network parameters are 
+iteratively adjusted to maximise the expected utility based 
+on the available price paths.
+
+A key advantage of the Deep Hedging approach over classical 
+dynamic programming methods is that the trading strategy 
+is approximated directly, without the need to determine 
+intermediate value functions. Furthermore, the approach 
+does not require an explicit Markov assumption regarding 
+the underlying market dynamics \parencite{curin2021deep}.
+
+The approach described above provides the methodological 
+foundation for the SMod and SFMod models introduced in the 
+following sections, which differ primarily in terms of 
+the market information and trading opportunities considered.
+
+\section{Spot Model (SMod)}
+
+
+\subsection{Neural Network Architecture and Training}
+
+Each trading action $h_k^S$ is approximated by a neural network 
+$g_k^\theta$. The network receives three inputs: the current trading 
+day $k$, the current storage level $H_k^S$, and the current spot 
+price $S_k$. Its scalar output determines the trading action:
+
+\begin{equation}
+    h_k^S \approx g_k^\theta(k,H_k^S,S_k).
+\end{equation}
+
+The individual neural networks constitute the approximated trading 
+strategy:
+
+\begin{equation}
+    \tilde{G}^\theta =
+    \{g_0^\theta,\ldots,g_{K-1}^\theta\}.
+\end{equation}
+\noindent
+Multiple trading days may share the same neural network parameters 
+(parameter sharing), thereby reducing the number of trainable 
+parameters. To ensure a fast and stable learning process, the input 
+variables are normalized. During training, the network parameters 
+$\theta$ are optimized to maximize the expected utility of terminal 
+wealth.
+\\
+\\Following \textcite{curin2021deep}, the spot-only model (SMod)
+is trained on a set of spot price trajectories over a
+predefined trading horizon. The objective is to approximate
+an optimal injection and withdrawal strategy while satisfying
+the operational and physical constraints of the gas storage
+facility.
+\\The model architecture consists of $N$ neural subnetworks,
+whose depth and width can be specified as hyperparameters.
+The input variables comprise the current time step $k$,
+the storage inventory $H_k^S$, and the current spot price
+$S_k$.
+\\The network parameters $\theta$ are optimized using the
+Adam optimizer by minimizing the negative expected utility
+of terminal wealth over mini-batches $B$ of training
+scenarios:
+
+\begin{equation}
+    \mathcal{L}(\theta)
+    = -\frac{1}{|B|}
+    \sum_{i \in B} U(W_{K-1}^{i,\theta}).
+\end{equation}
+\noindent
+To account for risk aversion, an exponential utility
+function can be employed:
+
+\begin{equation}
+    U(x) = \frac{1-e^{-rx}}{r}, \qquad r>0,
+\end{equation}
+\noindent
+where $r$ denotes the risk aversion parameter. The training configuration is determined by the network
+architecture and additional hyperparameters, including
+the learning rate, batch size, and number of training
+epochs \parencite[8--10]{curin2021}.
+
+
+
+\section{Spot and Forward Model (SFMod)}
+
+% Forward trades
+% Monthly delivery
+% Parameter $\alpha$
+
+
+% ==================================================
+% 5 Numerical Results (approx. 3--4 pages)
+% ==================================================
+
+\chapter{Numerical Results}
+\section{Experimental Setup}
+\label{sec:experimental_setup}
+
+The primary objective of the experimental study is to implement the 
+SMod and SFMod models introduced in the original paper and to reproduce 
+the corresponding experimental setup. Based on this initial 
+reproduction, further experiments are conducted to investigate the 
+behaviour of both models under varying conditions. Since the data used 
+in the original study were provided by a company called Axpo Solutions AG and are not available 
+for this work, simulated price data are employed instead. \parencite[8]{curin2021}The structure 
+of the simulated dataset follows that of the original paper to ensure 
+comparability of the experimental framework.
+
+\subsection*{Data Generation}
+
+The spot prices are simulated using a stochastic price model consisting 
+of a deterministic seasonal component and a stochastic component. 
+The seasonal component is represented by a cosine function with a 
+baseline price level of 18~EUR/MWh and an amplitude of 2~EUR/MWh. 
+The phase shift is chosen such that the seasonal maximum occurs 
+approximately on day 290 of the simulation horizon, reflecting higher 
+natural gas prices during the winter months.
+\\The stochastic component is modelled using an Ornstein--Uhlenbeck 
+(OU) process on the logarithmic price scale. Accordingly, the spot 
+price is defined as
+
+\begin{equation}
+    \log S_k = m_k + X_k, 
+    \qquad X_0 = 0,
+    \label{eq:spot_price_model}
+\end{equation}
+\noindent
+where $m_k$ denotes the deterministic seasonal component on the 
+logarithmic price scale and $X_k$ represents the stochastic deviation 
+from this component. The simulation is performed using an exact 
+discretisation of the OU process with normally distributed random 
+variables. The parameterisation of the stochastic process is based on historical 
+TTF front-month prices covering the period from October 2017 to 
+December 2019. The mean-reversion parameter is set to 
+$\theta = 0.0035$ per day, corresponding to a half-life of approximately 
+200 days. The volatility parameter is set to $\sigma = 0.0275$ 
+under daily time scaling, corresponding to an annualised volatility 
+of approximately 53\%. The mean-reverting property of the OU process 
+ensures that stochastic deviations tend to revert towards the 
+deterministic seasonal component over time.
+The simulation horizon comprises 351 days, divided into twelve
+approximately equal months. A total of 1,000 independent price paths
+are generated using Monte Carlo simulation.
+
+Figure~\ref{fig:market} shows the simulated data. The mean over all
+simulated paths coincides with the analytical expectation
+$\mathbb{E}[S_k] = \exp\left(m_k + \tfrac{1}{2}\operatorname{Var}[X_k]\right)$,
+which confirms that the simulation is consistent with the model.
+The front-month forward follows the spot price closely, since with
+slow mean reversion the best forecast of next month's spot price is
+close to today's spot price.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{results/01_smod/market.png}
+    \caption{Simulated market (training set, 900 paths). Left: ten spot
+    price paths, the 5--95\,\% band, the simulated mean and the analytical
+    expectation $\mathbb{E}[S_k]$. Right: spot price and front-month forward
+    price on one path; the forward is not defined in the last month. Dotted
+    vertical lines mark the start of each month.}
+    \label{fig:market}
+\end{figure}
+
+\subsection*{Data Structure}
+
+The simulated spot prices are stored in a matrix of dimension
+$1{,}000 \times 351$, where each row represents an individual simulated 
+price path and each column corresponds to a particular time step.
+\\In addition, a forward price matrix of identical dimensions is 
+constructed. The forward prices correspond to contracts with delivery 
+in the subsequent month and therefore represent front-month contracts. 
+They are derived analytically from the conditional expectations of 
+future spot prices. For a fixed delivery period, the resulting forward 
+price process satisfies the martingale property under the underlying 
+probability measure.
+\\Since no subsequent delivery month is available within the simulation 
+horizon during the final month, the corresponding entries in the 
+forward price matrix are represented as missing values (NaN).
+To ensure reproducibility and consistent initial conditions across 
+all experiments, a fixed random seed of 0 is used for data generation. 
+The resulting dataset serves as the common basis for all subsequent 
+experimental investigations.
+
+\subsection*{Model Architecture and Parameterisation}
+
+The implementation of SMod and SFMod follows the model architecture 
+described in the original paper. While SMod considers trading exclusively 
+in the spot market, SFMod additionally incorporates the possibility of 
+trading forward contracts.
+\\The input variables of SMod consist of the current time step $k$, 
+the storage inventory level $H$, and the current spot price $S$. 
+For SFMod, the input structure is extended to include the current 
+forward price $F$.
+\\The parameter $r$ is set to 3 for SMod and to 10 for SFMod. 
+Furthermore, two different values of the parameter $\alpha$,
+
+\begin{equation}
+    \alpha \in \{0.1, 0.5\},
+\end{equation}
+\noindent
+are considered for SFMod. This parameter determines the maximum 
+permitted trading volume per forward transaction.
+For both models, a separate neural network is employed for each month, 
+resulting in a total of twelve neural networks per model. Each network 
+consists of a single hidden layer containing 16 neurons.
+The maximum storage capacity is set to 250,000~MWh. The remaining 
+storage parameters are set to $\kappa = 0$ and $C = 0$ in accordance 
+with the baseline configuration.
+
+\subsection*{Training Configuration}
+
+Following the experimental setup of the original paper, the simulated 
+dataset is divided into training and test sets using a 90:10 split. 
+Consequently, 900 simulated price paths are used for training, while
+the remaining 100 paths are reserved for out-of-sample evaluation.
+
+The network parameters are optimised using the Adam optimisation 
+algorithm with a learning rate of 0.05. The training procedure consists 
+of 1,000 epochs with a batch size of 64. Within each training batch, 
+price paths are randomly sampled with replacement from the training 
+dataset. A fixed random seed of 0 is also employed during training.
+\\The loss function is defined as the negative expected utility of the 
+profit and loss (P\&L) generated by the respective trading strategy:
+
+\begin{equation}
+    \mathcal{L}(\boldsymbol{w})
+    =
+    -\mathbb{E}
+    \left[
+        U\left(\mathrm{P\&L}(\boldsymbol{w})\right)
+    \right],
+    \label{eq:loss_function}
+\end{equation}
+
+where $\boldsymbol{w}$ denotes the trainable network parameters and 
+$U(\cdot)$ represents the utility function. Minimising the loss 
+function therefore corresponds to maximising the expected utility
+of the trading strategy.
+
+In the implementation, this loss is evaluated in an equivalent but
+numerically stable form, which is described in the following subsection.
+Following the training procedure, the learned trading strategies 
+are evaluated on the independent test dataset.
+The experimental configuration described above serves as the baseline 
+scenario for all subsequent experiments. Based on this configuration, 
+individual model parameters and market conditions can be systematically 
+varied to investigate their impact on the performance of both models.
+
+\subsection*{Numerically Stable Loss Function}
+\label{sec:stable_loss}
+
+\subsubsection*{The Problem: Numerical Overflow}
+
+For a batch $B$ of price paths with terminal P\&L $W^i = W^i(\boldsymbol{w})$,
+$i \in B$, measured in million EUR, the empirical version of the loss
+\eqref{eq:loss_function} with exponential utility reads
+\begin{equation}
+    \mathcal{L}_B(\boldsymbol{w})
+    = -\frac{1}{|B|}\sum_{i\in B} U\left(W^i\right)
+    = \frac{1}{r}\left(\frac{1}{|B|}\sum_{i\in B} e^{-rW^i} - 1\right).
+    \label{eq:batch_loss}
+\end{equation}
+Its evaluation requires the term $e^{-rW^i}$ for every path. In
+single-precision floating point arithmetic, which is the default in
+PyTorch, the largest representable number is about
+$3.4 \cdot 10^{38} \approx e^{88.7}$. Every path with $-rW^i > 88.7$
+therefore yields $e^{-rW^i} = +\infty$.
+
+This is exactly what happens at the beginning of the training of SFMod.
+The untrained networks choose essentially random forward positions,
+which lead to terminal losses of around 20 million EUR on individual
+paths. With the risk aversion $r = 10$, the exponent $-rW^i$ reaches
+about $200$, and $e^{200} \approx 10^{87}$ overflows. The loss becomes
+infinite, its gradient contains expressions such as $\infty - \infty$,
+which evaluate to \texttt{NaN} (``not a number''), and the Adam optimiser
+writes these values into all network parameters. After the first
+training step, the networks only produce \texttt{NaN} and the training
+breaks down. For SMod, with $r = 3$ and smaller losses before training,
+the exponents remain below this limit, which is why the problem only
+occurred for SFMod.
+
+Even without overflow, \eqref{eq:batch_loss} is badly scaled: the
+derivative with respect to the P\&L of one path,
+\begin{equation}
+    \frac{\partial \mathcal{L}_B}{\partial W^i}
+    = -\frac{1}{|B|} e^{-rW^i},
+    \label{eq:grad_batch_loss}
+\end{equation}
+grows exponentially with the loss on that path, so that the size of
+the gradients varies by many orders of magnitude during training.
+
+\subsubsection*{The Solution: Logarithmic Transformation}
+
+Instead of \eqref{eq:batch_loss}, the networks are trained by minimising
+\begin{equation}
+    \widetilde{\mathcal{L}}_B(\boldsymbol{w})
+    =
+    \frac{1}{r}\log\left(\frac{1}{|B|}\sum_{i\in B} e^{-r W^i}\right).
+    \label{eq:stable_loss}
+\end{equation}
+This expression is evaluated with the \emph{log-sum-exp} identity. With
+$a_i = -rW^i$ and $a^* = \max_{i\in B} a_i$, it holds that
+\begin{equation}
+    \log \sum_{i\in B} e^{a_i}
+    = a^* + \log \sum_{i\in B} e^{a_i - a^*},
+    \label{eq:logsumexp}
+\end{equation}
+which follows from factoring $e^{a^*}$ out of the sum. In PyTorch, this
+is provided by the function \texttt{torch.logsumexp}, and the loss is
+implemented as \texttt{(torch.logsumexp(-r * W, dim=0) - log(|B|)) / r}.
+The following properties show why this transformation solves the problem.
+
+\paragraph{Same optimal strategy.}
+Let $m_B(\boldsymbol{w}) = \frac{1}{|B|}\sum_{i\in B} e^{-rW^i(\boldsymbol{w})} > 0$.
+Then both losses are functions of the same quantity:
+\begin{equation}
+    \mathcal{L}_B = \frac{m_B - 1}{r},
+    \qquad
+    \widetilde{\mathcal{L}}_B = \frac{\log m_B}{r}.
+\end{equation}
+Both functions are strictly increasing in $m_B$. For any two parameter
+vectors $\boldsymbol{w}_1$ and $\boldsymbol{w}_2$, it therefore holds that
+\begin{equation}
+    \mathcal{L}_B(\boldsymbol{w}_1) < \mathcal{L}_B(\boldsymbol{w}_2)
+    \;\Longleftrightarrow\;
+    m_B(\boldsymbol{w}_1) < m_B(\boldsymbol{w}_2)
+    \;\Longleftrightarrow\;
+    \widetilde{\mathcal{L}}_B(\boldsymbol{w}_1) < \widetilde{\mathcal{L}}_B(\boldsymbol{w}_2).
+\end{equation}
+Both losses rank all trading strategies in the same order and thus have
+the same minimisers. The transformation changes the numerical evaluation,
+but not the optimisation problem: the networks still maximise the
+expected utility of the terminal P\&L.
+
+\paragraph{Numerical stability.}
+In \eqref{eq:logsumexp}, every exponential term lies between $0$ and $1$,
+so that no overflow can occur, and the gradients of $\widetilde{\mathcal{L}}_B$
+remain well scaled. The details are given in Appendix~\ref{app:stable_loss}.
+
+\paragraph{Interpretation as certainty equivalent.}
+The value of the stable loss has a direct economic meaning. The
+\emph{certainty equivalent} $\mathrm{CE}$ of a random P\&L $W$ is the
+deterministic amount which the storage operator values as highly as
+$W$, i.e.\ $U(\mathrm{CE}) = \mathbb{E}[U(W)]$. For the exponential
+utility, this gives
+\begin{equation}
+    \frac{1 - e^{-r\,\mathrm{CE}}}{r} = \frac{1 - \mathbb{E}\left[e^{-rW}\right]}{r}
+    \quad\Longleftrightarrow\quad
+    \mathrm{CE} = -\frac{1}{r}\log \mathbb{E}\left[e^{-rW}\right].
+    \label{eq:certainty_equivalent}
+\end{equation}
+Comparing with \eqref{eq:stable_loss} shows that
+$\widetilde{\mathcal{L}}_B = -\mathrm{CE}_B$, where $\mathrm{CE}_B$
+is the certainty equivalent estimated on the batch. Minimising the
+loss therefore means maximising the certainty equivalent, and the loss
+is measured in million EUR, like the P\&L itself: a loss of $-0.5$ means
+that the strategy is worth as much as a certain gain of 0.5 million EUR.
+For a normally distributed P\&L,
+$\mathrm{CE} = \mathbb{E}[W] - \frac{r}{2}\operatorname{Var}[W]$
+holds exactly, and for small risks it is a good approximation
+(Appendix~\ref{app:ce_normal}). This shows how the risk aversion $r$
+trades expected P\&L against its variance. This interpretation is used in the following sections, where
+the training curves are shown together with the $-\mathrm{CE}$ of the
+benchmark strategies, and all strategies are compared by their
+certainty equivalent.
+
+
+\section{Spot Model and Comparison with Benchmarks}
+\label{sec:results_smod}
+
+\subsection*{Benchmarks}
+
+Since the LSMC strategies of the original study are not available,
+three spot-only benchmark strategies are computed on the same simulated
+data:
+
+\begin{itemize}
+    \item \textbf{Intrinsic strategy:} a deterministic injection and
+    withdrawal plan, obtained on day $0$ by solving a linear programme
+    on the expected spot curve $\mathbb{E}[S_k]$. The plan exploits
+    the seasonal price spread but never reacts to realised prices.
+    \item \textbf{Least-Squares Monte Carlo (LSMC):} the benchmark of
+    the original study (cf.\ Section~\ref{sec:classical_valuation_methods}).
+    The continuation value is regressed on a cubic polynomial of the
+    standardised spot price on a grid of 101 storage levels, and the
+    strategy is obtained by backward induction. In contrast to the
+    original study, where LSMC was optimised on all scenarios, it is
+    fitted on the 900 training paths only and evaluated on both sets.
+    \item \textbf{Perfect foresight:} a linear programme solved
+    separately on every path with knowledge of the entire future price
+    path. This strategy is not implementable and serves only as an
+    upper bound.
+\end{itemize}
+\noindent
+All three benchmarks maximise the expected P\&L, i.e.\ they are
+risk-neutral, whereas the neural networks maximise the expected
+utility with risk aversion $r$. In addition to the mean, median and
+standard deviation reported by \textcite{curin2021deep}, all strategies
+are therefore also compared by their certainty equivalent
+\eqref{eq:certainty_equivalent}, evaluated with the risk aversion
+of the respective network. This measure is not used in the original
+study. It is, however, exactly the quantity that the networks optimise,
+and it allows a comparison of risk-neutral and risk-averse strategies
+on the same scale.
+
+\subsection*{Results}
+
+Figure~\ref{fig:smod} summarises the trained SMod. The learned strategy
+follows the expected seasonal pattern: the storage remains empty during
+the first three months, gas is injected in the low-price period
+between days 90 and 200, and the storage is emptied towards the
+high-price winter period. The terminal constraint $H_K=0$ is satisfied
+on every path. In contrast to the original study, however, the storage
+is filled completely on only a few paths; on average, the fill level
+peaks at about 43\,\% of the capacity. The training loss reaches its
+plateau after about 100 epochs and remains well below the $-\mathrm{CE}$
+of both benchmarks, i.e.\ under the training criterion SMod outperforms
+both benchmarks from the beginning of the training.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{results/01_smod/results.png}
+    \caption{SMod ($r=3$). Top left: storage level $H_k/c$ on the 100 test
+    paths and their mean. Top right: training loss \eqref{eq:stable_loss}
+    per epoch (one mini-batch of 64 paths) together with the $-\mathrm{CE}$
+    of the benchmarks on the training set. Bottom: distribution of the
+    terminal P\&L on the training set (left) and on the test set (right),
+    compared with the intrinsic and LSMC strategies.}
+    \label{fig:smod}
+\end{figure}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{lrrrrrrrr}
+        \toprule
+        & \multicolumn{4}{c}{Training set (900 paths)}
+        & \multicolumn{4}{c}{Test set (100 paths)} \\
+        \cmidrule(lr){2-5} \cmidrule(lr){6-9}
+        Strategy & Mean & Median & Std & CE & Mean & Median & Std & CE \\
+        \midrule
+        SMod              & 0.493 & 0.423 & 0.452 &  0.258 & 0.471 & 0.468 & 0.477 &  0.136 \\
+        Intrinsic         & 1.050 & 0.913 & 1.326 & -1.027 & 0.994 & 0.812 & 1.438 & -0.695 \\
+        LSMC              & 1.154 & 1.065 & 1.241 & -0.540 & 1.128 & 1.078 & 1.356 & -0.564 \\
+        Perfect foresight & 1.945 & -- & 1.227 & -- & 1.881 & -- & 1.280 & -- \\
+        \bottomrule
+    \end{tabular}
+    \caption{Terminal P\&L of SMod and the spot-only benchmarks in million
+    EUR. The certainty equivalent (CE) is evaluated with $r=3$. Perfect
+    foresight is an unattainable upper bound.}
+    \label{tab:smod}
+\end{table}
+
+Table~\ref{tab:smod} shows the corresponding statistics. The results
+on the training and the test set are close, so the learned strategy
+generalises to unseen price paths. LSMC attains about 60\,\% of the
+perfect-foresight mean, which is plausible for a strategy that has to
+decide without knowing future prices. Compared to LSMC, SMod achieves a
+considerably lower mean P\&L (0.47 instead of 1.13 million EUR on the
+test set), but with only about a third of its standard deviation.
+Measured by the certainty equivalent, SMod is the only strategy with
+a positive value: the two benchmarks earn more on average, but their
+dispersion is so large that a storage operator with risk aversion
+$r=3$ values them below zero.
+
+This result differs from the original study, in which SMod and LSMC
+achieve almost identical mean P\&Ls (1.44 and 1.45 million CHF on the
+test set). A plausible explanation is the scale on which the risk
+aversion acts. The original study does not specify in which unit the
+terminal wealth enters the utility function. In our implementation,
+the P\&L is measured in million EUR, so that $r=3$ corresponds to a
+strong risk aversion relative to the P\&L dispersion in our market.
+The network therefore trades a part of the expected P\&L for a
+considerably lower risk, which also explains the partially filled
+storage: a full storage is exposed to the price risk of the entire
+working gas volume.
+
+\section{Spot and Forward Model: The Impact of
+\texorpdfstring{$\alpha$}{alpha}}
+\label{sec:results_sfmod}
+
+SFMod is trained with $r=10$ and the two values $\alpha \in \{0.1, 0.5\}$
+from the original study. As in the original study, the forward
+constraint (16) is applied to every single forward trade. Since
+a forward can be traded on every day of the preceding month, the
+total forward position for one delivery month can therefore exceed
+$\alpha c$.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{results/02_sfmod_a0.1/results.png}
+    \caption{SFMod with $\alpha=0.1$ and $r=10$; panels as in
+    Figure~\ref{fig:smod}.}
+    \label{fig:sfmod}
+\end{figure}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{lrrrrrrrr}
+        \toprule
+        & \multicolumn{4}{c}{Training set}
+        & \multicolumn{4}{c}{Test set} \\
+        \cmidrule(lr){2-5} \cmidrule(lr){6-9}
+        Strategy & Mean & Median & Std & CE & Mean & Median & Std & CE \\
+        \midrule
+        SFMod, $\alpha=0.1$ & 1.055 & 1.056 & 0.116 &  0.989 & 1.059 & 1.051 & 0.127 &  0.987 \\
+        SFMod, $\alpha=0.5$ & 1.046 & 1.063 & 0.280 &  0.611 & 1.030 & 1.047 & 0.295 &  0.533 \\
+        Intrinsic           & 1.050 & 0.913 & 1.326 & -2.315 & 0.994 & 0.812 & 1.438 & -1.544 \\
+        LSMC                & 1.154 & 1.065 & 1.241 & -1.850 & 1.128 & 1.078 & 1.356 & -1.308 \\
+        \midrule
+        \multicolumn{9}{l}{\textit{Original study \parencite{curin2021deep}, million CHF:}} \\
+        SFMod, $\alpha=0.1$ & 4.284 & 4.342 & 2.709 & -- & 4.426 & 4.258 & 2.527 & -- \\
+        SFMod, $\alpha=0.5$ & 5.430 & 5.363 & 3.112 & -- & 5.656 & 5.576 & 2.839 & -- \\
+        SMod                & 1.440 & 1.392 & 1.132 & -- & 1.437 & 1.284 & 1.019 & -- \\
+        \bottomrule
+    \end{tabular}
+    \caption{Terminal P\&L of SFMod and the benchmarks in million EUR; the
+    CE is evaluated with $r=10$. The lower part repeats the values reported
+    in the original study (Fig.~6 there); LSMC was not split into training
+    and test set there (mean 1.448, std 1.110).}
+    \label{tab:sfmod}
+\end{table}
+
+Figure~\ref{fig:sfmod} and Table~\ref{tab:sfmod} show the results.
+The storage now follows a clear seasonal pattern on all paths: it is
+filled completely between days 60 and 150, kept full until about
+day 235 and emptied afterwards. Both SFMod variants achieve a mean
+P\&L close to that of LSMC, with a standard deviation that is roughly
+ten times (for $\alpha=0.1$) or five times (for $\alpha=0.5$) smaller.
+On the test set, the P\&L of SFMod with $\alpha=0.1$ decomposes into
+$-20.4$ million EUR from spot trading and $+21.5$ million EUR from
+forward trading (for $\alpha=0.5$: $-20.0$ and $+21.0$). The network
+thus buys the gas on the spot market and sells it in advance through
+forwards, which fixes the seasonal price spread already during the
+injection period. In terms of cash flows, the profit therefore
+originates from forward trading, as in the original study;
+economically, however, the forwards mainly act as a hedge of the
+stored gas against price changes. Consequently, SFMod achieves by far the highest certainty equivalent
+of all strategies, which agrees with the main conclusion of the original
+study. Figure~\ref{fig:comparison} compares the test P\&L distributions
+of all models trained on the baseline market.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\textwidth]{results/comparison_market0.png}
+    \caption{Terminal P\&L on the test set for all strategies trained on
+    the baseline market (boxes: quartiles; orange line: median; green
+    triangle: mean). \texttt{smod\_day}, \texttt{smod\_b128} and
+    \texttt{smod\_b256} are the SMod variants of
+    Section~\ref{sec:results_further}.}
+    \label{fig:comparison}
+\end{figure}
+
+In contrast to the original study, however, a larger $\alpha$ does
+not lead to a higher mean P\&L: with $\alpha=0.5$, the mean remains
+almost unchanged, while the standard deviation more than doubles. In
+the original study, the mean increases from 4.4 to 5.7 million CHF,
+and the P\&L ``originates mostly from forward trading activities''
+\parencite[14]{curin2021deep}.
+
+The explanation lies in the construction of the simulated forward
+prices. In our market model, the forward price is the conditional
+expectation of the average spot price in the delivery month. A
+forward contract therefore has an expected profit of zero, and forward
+trading can reduce the risk of the storage position, but it cannot
+increase the expected P\&L. A larger $\alpha$ only allows larger
+forward positions, whose additional variance is penalised by the
+risk-averse objective.
+
+To test this explanation, both SFMod variants are trained again on a
+market in which forwards are priced above the expected spot price,
+\begin{equation}
+    F_k = \mathbb{E}\left[\bar S_{j+1} \mid \mathcal{F}_k\right]
+    \, e^{\pi \tau_k / 365},
+\end{equation}
+where $\bar S_{j+1}$ denotes the average spot price in the delivery
+month, $\tau_k$ the number of days until the start of delivery, and
+$\pi = 0.1$ a forward premium of 10\,\% per year. All other market
+parameters, and the spot paths, remain unchanged.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{lrrrr}
+        \toprule
+        Strategy (test set) & Mean & Median & Std & CE \\
+        \midrule
+        SFMod, $\alpha=0.1$, $\pi=0.1$ & 1.157 & 1.150 & 0.141 & 1.059 \\
+        SFMod, $\alpha=0.5$, $\pi=0.1$ & 1.123 & 1.166 & 0.195 & 0.904 \\
+        LSMC                           & 1.128 & 1.078 & 1.356 & -1.308 \\
+        \bottomrule
+    \end{tabular}
+    \caption{SFMod on a market with forward premium $\pi = 0.1$ (test set,
+    million EUR, CE with $r=10$). LSMC trades only on the spot market and
+    is therefore unaffected by the premium.}
+    \label{tab:premium}
+\end{table}
+
+As shown in Table~\ref{tab:premium} and Figure~\ref{fig:premium}, the
+networks learn to exploit the premium: the mean P\&L of both variants
+increases by about 0.1 million EUR, and with $\alpha=0.1$ SFMod now
+exceeds the mean of LSMC with about a tenth of its standard deviation.
+A premium of 10\,\% per year, i.e.\ less than 1\,\% for a forward one
+month ahead, is, however, too small for the larger positions permitted
+by $\alpha=0.5$ to pay off. The strong dependence on $\alpha$ reported
+in the original study can therefore not be reproduced with forwards
+that are (almost) fairly priced. It is most likely a property of the
+Axpo forward curves, which may contain systematic differences between
+forward and expected spot prices that our market model does not include.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.6\textwidth]{results/comparison_market2.png}
+    \caption{Terminal P\&L on the test set on the market with forward
+    premium $\pi=0.1$.}
+    \label{fig:premium}
+\end{figure}
+
+\section{Further Experiments}
+\label{sec:results_further}
+
+Starting from the baseline configuration, individual settings of
+SMod are varied in order to examine the robustness of the results.
+Table~\ref{tab:further} summarises the test results.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \begin{tabular}{llrrrr}
+        \toprule
+        Experiment & Change & Mean & Median & Std & CE \\
+        \midrule
+        SMod (baseline)            & --                         & 0.471 & 0.468 & 0.477 & 0.136 \\
+        \texttt{smod\_day}         & $N=K=351$ networks         & 0.505 & 0.450 & 0.532 & 0.136 \\
+        \texttt{smod\_b128}        & batch size 128             & 0.516 & 0.581 & 0.505 & 0.127 \\
+        \texttt{smod\_b256}        & batch size 256             & 0.513 & 0.536 & 0.486 & 0.154 \\
+        \midrule
+        \texttt{smod\_hivol}       & volatility $\sigma = 0.05$ & 0.345 & 0.353 & 0.411 & 0.090 \\
+        \quad Intrinsic            & volatility $\sigma = 0.05$ & 1.281 & 0.769 & 3.113 & -2.824 \\
+        \quad LSMC                 & volatility $\sigma = 0.05$ & 1.611 & 1.157 & 2.763 & -2.234 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Further SMod experiments (test set, million EUR, CE with
+    $r=3$). In the upper part, only the network or the training is
+    changed; in the lower part, the market is simulated with a higher
+    volatility.}
+    \label{tab:further}
+\end{table}
+
+\subsubsection*{Number of Networks}
+Using a separate network for every trading day ($N=K=351$) instead of
+one network per month ($N=12$) does not improve the result. This
+confirms the observation of \textcite[10]{curin2021deep} that twelve
+networks are sufficient to approximate the optimal strategy, while
+reducing the number of trainable parameters by a factor of about 30.
+
+\subsubsection*{Batch Size}
+Increasing the batch size from 64 to 128 or 256 changes the results
+only within the range of the statistical uncertainty of the 100 test
+paths. A batch size of 64 is therefore sufficient.
+
+\subsubsection*{Market Volatility}
+With a volatility of $\sigma = 0.05$ instead of $0.0275$, the
+benchmarks benefit from the larger price fluctuations: the mean P\&L
+of LSMC increases from 1.13 to 1.61 million EUR, since the flexibility
+of the storage becomes more valuable. At the same time, the standard
+deviation of the benchmarks more than doubles. SMod reacts to the
+higher risk with an even more cautious strategy: both its mean and its
+standard deviation decrease. Measured by the certainty equivalent, it
+remains the only strategy with a positive value.
+
+
+% ==================================================
+% 6 Discussion and Conclusion (approx. 1--2 pages)
+% ==================================================
+
+\chapter{Discussion and Conclusion}
+
+\section{Strengths, Limitations and Practical Applicability}
+
+% Strengths of the deep learning approach
+% Limitations
+% Practical applicability
+
+\section{Conclusion and Outlook} 
+
+% Summary of key findings
+% Answer to the research question
+% Directions for future research
+
+
+% ==================================================
+% References
+% ==================================================
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{References}
+\renewcommand{\bibname}{References}
+
+\bibliographystyle{plain}
+\bibliography{literature}
+
+
+% ==================================================
+% Appendix
+% ==================================================
+
+\appendix
+\chapter{Numerical Stability of the Loss Function}
+\label{app:stable_loss}
+
+This appendix details why the stable loss \eqref{eq:stable_loss}, evaluated
+with the log-sum-exp identity \eqref{eq:logsumexp}, avoids the numerical
+overflow described in Section~\ref{sec:stable_loss} and leads to well-scaled gradients.
+
+\paragraph{No overflow.}
+In \eqref{eq:logsumexp}, all exponents $a_i - a^*$ are less than or equal
+to zero. Every term $e^{a_i - a^*}$ therefore lies in $(0, 1]$, and the
+term of the path with the largest loss equals exactly $1$. The sum thus
+lies between $1$ and $|B|$, and its logarithm between $0$ and $\log|B|$.
+No term can overflow, and the logarithm is never applied to zero. The
+only large number, $a^* = -r \min_i W^i$, is added on a linear scale:
+for $W = -20$ and $r = 10$, this is the harmless value $200$ instead
+of $e^{200}$.
+
+\paragraph{Well-scaled gradients.}
+The derivative of \eqref{eq:stable_loss} with respect to the P\&L of one
+path is
+\begin{equation}
+    \frac{\partial \widetilde{\mathcal{L}}_B}{\partial W^i}
+    = -\frac{e^{-rW^i}}{\sum_{j\in B} e^{-rW^j}}
+    = -p_i,
+    \qquad p_i \in (0,1), \quad \sum_{i\in B} p_i = 1.
+\end{equation}
+The gradient of the loss with respect to the network parameters is
+therefore a weighted average of the gradients of the individual P\&Ls,
+\begin{equation}
+    \nabla_{\boldsymbol{w}} \widetilde{\mathcal{L}}_B
+    = -\sum_{i\in B} p_i \, \nabla_{\boldsymbol{w}} W^i,
+\end{equation}
+in which paths with a low P\&L receive a larger weight $p_i$. This is
+precisely how the risk aversion enters the training: the networks
+primarily learn to avoid bad outcomes. Comparing with
+\eqref{eq:grad_batch_loss} shows that
+$\partial \mathcal{L}_B / \partial W^i = -m_B \, p_i$. Both gradients
+point in the same direction and differ only by the positive factor
+$m_B$, which can be as large as $10^{87}$ for the original loss. Every
+training step therefore moves the parameters in the same direction,
+only the step length differs. Since the Adam optimiser additionally
+normalises each gradient component by a running estimate of its
+magnitude, the influence of this factor on the parameter updates is
+largely removed in any case.
+
+\chapter{Certainty Equivalent and Variance}
+\label{app:ce_normal}
+
+This appendix shows how the certainty equivalent \eqref{eq:certainty_equivalent},
+\begin{equation*}
+    \mathrm{CE} = -\frac{1}{r}\log \mathbb{E}\left[e^{-rW}\right],
+\end{equation*}
+is related to the mean $\mu = \mathbb{E}[W]$ and the variance
+$\sigma^2 = \operatorname{Var}[W]$ of the terminal P\&L.
+
+\paragraph{Normally distributed P\&L.}
+If $W \sim \mathcal{N}(\mu, \sigma^2)$, its moment-generating function is
+\begin{equation}
+    \mathbb{E}\left[e^{tW}\right] = e^{t\mu + \frac{1}{2}t^2\sigma^2},
+    \qquad t \in \mathbb{R}.
+\end{equation}
+With $t = -r$, this gives
+$\mathbb{E}\left[e^{-rW}\right] = e^{-r\mu + \frac{1}{2}r^2\sigma^2}$, and therefore
+\begin{equation}
+    \mathrm{CE}
+    = -\frac{1}{r}\left(-r\mu + \frac{1}{2}r^2\sigma^2\right)
+    = \mu - \frac{r}{2}\,\sigma^2 .
+    \label{eq:ce_normal}
+\end{equation}
+For a normally distributed P\&L, the certainty equivalent is thus exactly
+the mean reduced by a risk penalty that is proportional to the risk
+aversion $r$ and to the variance.
+
+\paragraph{General P\&L with small risk.}
+For an arbitrary distribution of $W$, the function
+$K(t) = \log \mathbb{E}\left[e^{tW}\right]$ (the cumulant-generating
+function) can be expanded around $t = 0$:
+\begin{equation}
+    K(t) = \kappa_1 t + \frac{\kappa_2}{2!}t^2 + \frac{\kappa_3}{3!}t^3 + \dots,
+\end{equation}
+where the cumulants are $\kappa_1 = \mu$, $\kappa_2 = \sigma^2$, and
+$\kappa_3 = \mathbb{E}\left[(W-\mu)^3\right]$ measures the asymmetry of the
+distribution. With $t = -r$,
+\begin{equation}
+    \mathrm{CE} = -\frac{1}{r}K(-r)
+    = \mu - \frac{r}{2}\,\sigma^2 + \frac{r^2}{6}\,\kappa_3 - \dots
+    \label{eq:ce_expansion}
+\end{equation}
+For a normal distribution, all cumulants beyond the second vanish and
+\eqref{eq:ce_normal} is recovered. In general, the higher-order terms are
+negligible as long as the risk is small, i.e.\ as long as $r$ times the
+typical deviation of $W$ from its mean is small compared to one, or as
+long as the distribution of $W$ is close to a normal distribution. Then
+$\mathrm{CE} \approx \mu - \frac{r}{2}\sigma^2$.
+
+\paragraph{Comparison with the numerical results.}
+For SFMod with $\alpha = 0.1$ ($r = 10$, test set; Table~\ref{tab:sfmod}),
+the approximation gives $1.059 - 5 \cdot 0.127^2 = 0.978$ million EUR,
+close to the exact value of $0.987$ million EUR. For LSMC with $r = 3$
+(Table~\ref{tab:smod}), it gives $1.128 - 1.5 \cdot 1.356^2 = -1.63$ million
+EUR, whereas the exact value is $-0.564$ million EUR. Here the risk is not
+small ($r\sigma \approx 4$), and the P\&L distribution has a long right
+tail ($\kappa_3 > 0$), which increases the certainty equivalent according
+to \eqref{eq:ce_expansion}.
+
+\end{document}
+
+
+
+

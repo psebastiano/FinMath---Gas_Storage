@@ -6,7 +6,8 @@
     "features": [
       "k",
       "H",
-      "S"
+      "S",
+      "Z"
     ],
     "net_sharing": "day",
     "hidden": 16,
