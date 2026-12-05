@@ -1,11 +1,11 @@
 """Named experiments: each one fixes the model, the training and the market.
 
-These are the final (v2) experiments: standardised inputs Z / ZF (see rollout.build_features).
-The earlier v1 runs (without Z / ZF) are in results_v1/ and at the git tag v1-before-normalisation.
+These are the final experiments: standardised inputs Z / ZF (see rollout.build_features),
+trained on 9000 paths and tested on 1000. Earlier runs are in results_previous/ (see the README).
 """
 from dataclasses import dataclass, field, replace
 
-from .config import ModelConfig, TrainConfig
+from .config import DataConfig, ModelConfig, TrainConfig
 from .market import SeasonalOUConfig
 
 
@@ -14,6 +14,9 @@ class Experiment:
     model: ModelConfig
     train: TrainConfig = field(default_factory=TrainConfig)
     market: SeasonalOUConfig = field(default_factory=SeasonalOUConfig)
+    # 10 000 simulated paths, 9000 for training (models and LSMC), 1000 for testing.
+    # (The paper uses 1000 paths, 900 / 100: DataConfig(); 100 test paths are too few here.)
+    data: DataConfig = field(default_factory=lambda: DataConfig(n_paths=10_000))
 
 
 EXPERIMENTS = {
@@ -37,8 +40,8 @@ EXPERIMENTS = {
     # With the per-trade cap (paper eq. 16 read literally) alpha never binds.
     "sfmod_a0.1_cum": Experiment(replace(ModelConfig.sfmod(alpha=0.1), fwd_cap="cumulative")),
     "sfmod_a0.5_cum": Experiment(replace(ModelConfig.sfmod(alpha=0.5), fwd_cap="cumulative")),
-    # --- Large forward premium (pi = 1.5 per year, unrealistic): SFMod earns ~3.3x LSMC, the order of
-    # the paper's 3.1x / 3.9x. The alpha ranking is not robust here (v1 inputs: 3.1x / 3.6x; v2: both ~3.3x)
+    # --- Large forward premium (pi = 1.5 per year, unrealistic): SFMod earns ~3x LSMC, the order of the
+    # paper's 3.1x / 3.9x. The mean ranking of alpha depends on the training seed (findings_log.md)
     "sfmod_a0.1_prem1.5": Experiment(ModelConfig.sfmod(alpha=0.1), market=SeasonalOUConfig(fwd_premium=1.5)),
     "sfmod_a0.5_prem1.5": Experiment(ModelConfig.sfmod(alpha=0.5), market=SeasonalOUConfig(fwd_premium=1.5)),
 }

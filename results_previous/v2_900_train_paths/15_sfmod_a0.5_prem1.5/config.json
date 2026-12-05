@@ -1,0 +1,38 @@
+{
+  "model": {
+    "trade_forwards": true,
+    "alpha": 0.5,
+    "fwd_cap": "per_trade",
+    "features": [
+      "k",
+      "H",
+      "S",
+      "F",
+      "Z",
+      "ZF"
+    ],
+    "net_sharing": "month",
+    "hidden": 16,
+    "n_hidden_layers": 1,
+    "risk_aversion": 10.0,
+    "pnl_scale": 1000000.0
+  },
+  "train": {
+    "epochs": 1000,
+    "batch_size": 64,
+    "lr": 0.05,
+    "fresh_paths": false,
+    "seed": 0,
+    "device": "cpu"
+  },
+  "market": {
+    "K": 351,
+    "n_months": 12,
+    "mean_level": 18.0,
+    "seasonal_amp": 2.0,
+    "mean_reversion": 0.0035,
+    "vol": 0.0275,
+    "fwd_premium": 1.5,
+    "peak_day": 290
+  }
+}

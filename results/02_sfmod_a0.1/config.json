@@ -34,5 +34,10 @@
     "vol": 0.0275,
     "fwd_premium": 0.0,
     "peak_day": 290
+  },
+  "data": {
+    "n_paths": 10000,
+    "train_frac": 0.9,
+    "seed": 0
   }
 }

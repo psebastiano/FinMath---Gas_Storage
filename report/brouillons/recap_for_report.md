@@ -3,8 +3,8 @@
 Gab, this note sums up what changed in the results and why, so you can update Section 4. All numbers are in **M EUR**. The paper reports M CHF on Axpo's data, so only patterns and ratios relative to LSMC are comparable.
 
 Where things are:
-- **Final results (v2):** `results/` (15 experiments)
-- **First results (v1):** `results_v1/` (git tag `v1-before-normalisation`)
+- **Final results:** `results/` (15 experiments, 10 000 paths: 9000 train / 1000 test)
+- **Earlier runs:** `results_previous/v1_before_normalisation/` (git tag `v1-before-normalisation`) and `results_previous/v2_900_train_paths/` (with the fixes, paper's 900 / 100 split)
 - **Side experiments:** `results_explore/` (see its README)
 - **Dated log with every table:** `report/brouillons/findings_log.md`
 
@@ -66,8 +66,10 @@ The paper only says the inputs are "normalized", so this is a legitimate reading
    - So the Axpo forwards must have a positive expected return relative to the later spot.
 2. **Forward premium π** (F priced at E[spot] · e^{π τ/365}):
    - with the per-trade cap, the mean rises with π;
-   - only at π ≈ 1.5 per year does SFMod reach about 3.3 × LSMC, the paper's order of magnitude. That means forwards priced 6–28% above the expected spot, which is not realistic.
-   - The ranking α = 0.5 > α = 0.1 is **not robust** there: it appeared with the v1 inputs, not in the final run.
+   - only at π ≈ 1.5 per year does SFMod reach about 3 × LSMC, the paper's order of magnitude. That means forwards priced 6–28% above the expected spot, which is not realistic.
+   - At π = 1.5, α = 0.5 usually has the higher mean, but this **depends on the training seed** (3.6 to 4.7 across 3 seeds; α = 0.1 stays at 3.5 to 3.8).
+   - In the training objective (CE), α = 0.5 is worse in every run, although it can do everything α = 0.1 can. Its output is mapped onto a 5× wider range, so it is harder to train, not better.
+   - The network then sells forwards worth 9 to 13 × the capacity over the year: it harvests the premium, which is no longer storage trading.
 3. **The cumulative cap reproduces the paper's direction for α** (0.42 → 1.06, see the table below):
    - With α = 0.1, only 10% of the gas can be hedged, so at r = 10 the network fills only 44% of the storage.
    - Combined with a premium, the α gap becomes far too large (3 to 4.5× instead of the paper's 1.28×).
@@ -76,60 +78,64 @@ The paper only says the inputs are "normalized", so this is a legitimate reading
    - in the paper, SFMod's std is about 2.5 × LSMC's;
    - in our one-factor simulator, the forward follows the spot closely, so forward trading is almost riskless. In the Axpo data, it clearly is not.
 5. **Lower r doesn't create an α effect** with fair forwards (tested at r = 1 and 0.1).
-   - A test mean of 1.5 at r = 0.1 looked like a bug. On 10 000 fresh paths it was 1.07, which is overfitting, not a bug.
-   - This is why v2 evaluates everything on 10 000 fresh paths.
+   - A test mean of 1.5 at r = 0.1 (900 training paths) looked like a bug. On 10 000 new paths it was 1.07: overfitting, not a bug.
+   - This is why the final runs use **10 000 paths: 9000 for training, 1000 for testing** (instead of the paper's 900 / 100).
 
 **Conclusion for the report:** SMod reproduces the paper. SFMod reproduces the hedging behaviour and the very high CE. The paper's strong α effect needs forwards with a large expected profit and extra forward-vs-spot noise, which our simulator doesn't have by construction. **This is a data difference, not an implementation error.**
 
 ---
 
-## 4. Final results (v2, `results/`)
+## 4. Final results (`results/`)
 
-Evaluation on **10 000 fresh paths**. The models are still trained on the paper's 900 paths, and the 100-path test set is still in `stats.json`. On the baseline market, LSMC has mean 1.124 / std 1.278, and intrinsic 1.043 / 1.371.
+**Data: 10 000 simulated paths per market, 9000 for training (networks and LSMC), 1000 for testing.** All numbers below are on the **test set**. On the baseline market, LSMC has mean 1.122 / std 1.290 (train 1.112), and intrinsic 1.030 / 1.367. With 9000 training paths, train and test means agree to within about 0.01: no overfitting.
 
 | # | Experiment | r | mean | std | CE (own r) | LSMC CE (same r) | peak fill |
 |---|---|---|---|---|---|---|---|
-| 01 | smod | 3 | 0.556 | 0.480 | 0.209 | −0.600 | 0.57 |
-| 04 | smod_day (one net per day) | 3 | 0.570 | 0.526 | 0.201 | −0.600 | 0.58 |
-| 05 | smod_b128 | 3 | 0.528 | 0.468 | 0.215 | −0.600 | 0.52 |
-| 07 | smod_b256 | 3 | 0.530 | 0.461 | 0.221 | −0.600 | 0.53 |
-| 06 | smod_hivol (vol 0.05; LSMC mean 1.638) | 3 | 0.387 | 0.435 | 0.157 | −2.400 | 0.29 |
-| 10 | smod_r1 | 1 | 0.964 | 0.940 | 0.547 | 0.403 | 0.90 |
-| 11 | **smod_r0.1** | 0.1 | **1.117** | 1.313 | 1.032 | 1.043 | 0.99 |
-| 02 | sfmod_a0.1 | 10 | 1.067 | 0.125 | **0.971** | −2.120 | 1.00 |
-| 03 | sfmod_a0.5 | 10 | 1.032 | 0.273 | 0.618 | −2.120 | 1.00 |
-| 08 | sfmod_a0.1_prem (π = 0.1) | 10 | 1.152 | 0.141 | 1.038 | | 1.00 |
-| 09 | sfmod_a0.5_prem (π = 0.1) | 10 | 1.115 | 0.212 | 0.926 | | 1.00 |
-| 12 | sfmod_a0.1_cum | 10 | 0.422 | 0.209 | −0.010 | −2.120 | 0.44 |
-| 13 | sfmod_a0.5_cum | 10 | 1.062 | 0.286 | 0.632 | −2.120 | 1.00 |
-| 14 | sfmod_a0.1_prem1.5 | 10 | 3.743 | 0.412 | −4.098 * | | 1.00 |
-| 15 | sfmod_a0.5_prem1.5 | 10 | 3.612 | 0.432 | −6.772 * | | 1.00 |
+| 01 | smod | 3 | 0.456 | 0.410 | 0.227 | −0.613 | 0.48 |
+| 04 | smod_day (one net per day) | 3 | 0.461 | 0.431 | 0.220 | −0.613 | 0.47 |
+| 05 | smod_b128 | 3 | 0.418 | 0.373 | 0.225 | −0.613 | 0.44 |
+| 07 | smod_b256 | 3 | 0.459 | 0.404 | 0.228 | −0.613 | 0.48 |
+| 06 | smod_hivol (vol 0.05; LSMC mean 1.679) | 3 | 0.313 | 0.362 | 0.150 | −2.314 | 0.25 |
+| 10 | smod_r1 | 1 | 0.886 | 0.834 | 0.552 | 0.386 | 0.84 |
+| 11 | **smod_r0.1** | 0.1 | **1.104** | 1.283 | 1.023 | 1.040 | 1.00 |
+| 02 | sfmod_a0.1 | 10 | 1.051 | 0.183 | **0.864** | −1.726 | 1.00 |
+| 03 | sfmod_a0.5 | 10 | 1.026 | 0.404 | 0.322 | −1.726 | 1.00 |
+| 08 | sfmod_a0.1_prem (π = 0.1) | 10 | 1.120 | 0.177 | 0.954 | | 1.00 |
+| 09 | sfmod_a0.5_prem (π = 0.1) | 10 | 1.111 | 0.350 | 0.485 | | 1.00 |
+| 12 | sfmod_a0.1_cum | 10 | 0.346 | 0.170 | 0.231 | −1.726 | 0.33 |
+| 13 | sfmod_a0.5_cum | 10 | 1.052 | 0.292 | 0.533 | −1.726 | 1.00 |
+| 14 | sfmod_a0.1_prem1.5 | 10 | 3.389 | 0.279 | 2.266 | | 1.00 |
+| 15 | sfmod_a0.5_prem1.5 | 10 | 3.717 | 0.735 | −0.189 | | 1.00 |
 
-\* **CE at high r on 10 000 paths.** With r = 10, the CE is dominated by the single worst path. At π = 1.5, all 900 training paths give more than +1.9, but 6 of the 10 000 fresh paths are negative (worst −5.0 and −7.7). So the CE ≈ worst loss + log(10 000)/10. The network never saw such extreme price paths in training. Report the mean and std here, and mention this effect if the CE is shown.
+How to read the table:
+- **SMod reaches LSMC when risk-neutral** (r = 0.1: 1.104 vs 1.122). At r = 3, it trades mean for safety: it fills only about half of the storage, but has the best CE.
+- **The SMod variants** (batch size, one net per day) are all within 0.42–0.46. The architecture and the batch size don't matter.
+- **SFMod with the per-trade cap:** α = 0.1 and α = 0.5 have about the same mean; α = 0.5 only has a higher std. SFMod has by far the best CE.
+- **Cumulative cap:** α matters (0.35 → 1.05), in the paper's direction.
+- **Training noise:** retraining the same experiment on another data set or seed moves the SMod r = 3 mean by up to about 0.1 (0.46 here, 0.56 in the 900-path run). Only differences larger than that are meaningful.
 
-### What changed from v1 to v2
+### What changed from v1 to the final run
 
-| | v1 (test) | v2 (fresh) |
+| | v1 (900 / 100, no Z) | final (9000 / 1000, with Z) |
 |---|---|---|
-| SMod r = 3: mean / peak fill | 0.471 / 0.43 | 0.556 / 0.57 |
-| SMod r = 0.1 | 0.969 = intrinsic | **1.117 ≈ LSMC 1.124** |
-| SFMod α = 0.1 / α = 0.5 | 1.059 / 1.030 | 1.067 / 1.032 (Z/ZF barely matter for SFMod) |
+| SMod r = 3: mean / peak fill | 0.471 / 0.43 | 0.456 / 0.48 |
+| SMod r = 0.1 | 0.969 = intrinsic | **1.104 ≈ LSMC 1.122** |
+| SFMod α = 0.1 / α = 0.5 | 1.059 / 1.030 | 1.051 / 1.026 |
 
 ### Suggested report changes
 
 1. Section 4.1:
    - add Z/ZF to the list of inputs;
-   - add the 10 000-path evaluation;
-   - say the networks are trained on the paper's 900 paths.
-2. New subsection "Implementation issues and their resolution": §2 of this note, with the v1-vs-v2 table.
+   - change the data to 10 000 paths, split 9000 / 1000, and say why: 100 test paths are too few, and 900 training paths overfit at low r.
+2. New subsection "Implementation issues and their resolution": §2 of this note, with the v1-vs-final table.
 3. Section 4.2, SMod:
-   - use the v2 numbers;
-   - add the r-sensitivity (r = 3 / 1 / 0.1: fill 0.57 / 0.90 / 0.99), with r = 0.1 ≈ LSMC;
+   - use the final numbers;
+   - add the r-sensitivity (r = 3 / 1 / 0.1: fill 0.48 / 0.84 / 1.00), with r = 0.1 ≈ LSMC;
    - figures: `results/01_smod/results.png` and `results/11_smod_r0.1/results.png`.
 4. Section 4.3, SFMod:
    - the hedging interpretation stays;
    - add the cap-binding analysis (§2.3);
    - add the cumulative-cap results (12, 13);
-   - present the premium discussion as in §3 (π = 0.1 table plus the π = 1.5 check).
-5. Section 4.4: the batch-size, one-net-per-day and high-volatility variants, with v2 numbers.
-6. Figure paths changed: the comparison plots are now on the fresh paths, and there are 4 markets (`comparison_market0..3.png`). The figures in the report still point to the v1 files.
+   - present the premium discussion as in §3 (π = 0.1 table plus the π = 1.5 check, with the seed caveat).
+5. Section 4.4: the batch-size, one-net-per-day and high-volatility variants, with the final numbers.
+6. Figure paths changed: there are now 4 markets (`comparison_market0..3.png`), and the report's figures still point to the v1 files.

@@ -232,3 +232,62 @@ Results in `results/`. Fresh paths, M EUR. On the baseline market, LSMC on the f
 - SFMod is unchanged by Z / ZF. The per-trade cap gives no α effect; the cumulative cap gives the paper's direction (0.42 → 1.06).
 - **π = 1.5:** both α values reach about 3.3 × LSMC, but the α ranking from the side runs (3.1× / 3.6×) did not survive. That regime is not robust.
 - **CE on 10 000 paths and rare extreme paths:** with r = 10, the CE is dominated by the worst path. At π = 1.5, all 900 training paths give more than +1.9, but 6 of the 10 000 fresh paths are negative (worst −5.0 for α = 0.1, −7.7 for α = 0.5). That gives CE ≈ −5 + log(10 000)/10 ≈ −4.1. The network never saw such extreme paths in training. The test and fresh means agree, but CEs at high r on large samples must be read with care.
+
+---
+
+## 2026-12-05: Why the π = 1.5 α ranking changed between runs (training seeds)
+
+**Question:** this morning (v1 inputs, 900 paths), SFMod at π = 1.5 with the per-trade cap gave α = 0.5 ahead of α = 0.1 (4.05 vs 3.52). With the Z / ZF inputs, the order flipped (3.61 vs 3.75). Is this a real effect of the inputs?
+
+**Test:** the morning setup (1000 paths, 900 / 100, π = 1.5, per-trade cap, r = 10). Both input sets (v1 = k, H, S, F; v2 = + Z, ZF), α ∈ {0.1, 0.5}, training seeds 0, 1, 2 (network initialisation and batch order). Outputs in `results_explore/pi1.5_seeds/`. "Objective" = the CE at r = 10, which training maximises.
+
+| α | inputs | seed | train mean | std | objective (CE) | use of cap | net forward volume / c | test mean |
+|---|---|---|---|---|---|---|---|---|
+| 0.1 | v1 | 0 / 1 / 2 | 3.54 / 3.59 / 3.50 | 0.31–0.33 | 2.10 / 2.39 / 2.49 | 31 % | −8.8 to −9.1 | 3.52 / 3.60 / 3.49 |
+| 0.1 | v2 | 0 / 1 / 2 | 3.78 / 3.63 / 3.66 | 0.31–0.35 | 2.53 / 2.80 / 2.72 | 32 % | −9.2 to −9.6 | 3.75 / 3.61 / 3.65 |
+| 0.5 | v1 | 0 / 1 / 2 | 4.11 / 3.88 / 4.20 | 0.66–0.70 | 1.20 / 0.84 / 0.71 | 7 % | −9.7 to −11.0 | 4.05 / 3.84 / 4.22 |
+| 0.5 | v2 | 0 / 1 / 2 | 3.64 / 4.72 / 3.96 | 0.38–1.12 | 2.39 / −0.34 / 1.87 | 6–9 % | −9.2 to −12.8 | 3.61 / 4.78 / 3.99 |
+
+**Results:**
+1. **The flip was seed luck.**
+   - On average over the seeds, α = 0.5 has the higher mean with both input sets: v1 4.06 vs 3.54; v2 4.11 vs 3.69.
+   - v2 seed 0, the run in `results_previous/v2_900_train_paths`, happens to be the lowest α = 0.5 run.
+2. **α = 0.5 is much less stable.** Its mean ranges over 3.6 to 4.7 across seeds, and its std over 0.4 to 1.1. α = 0.1 stays within 3.5 to 3.8.
+3. **In the training objective, α = 0.5 is worse in all 6 runs** (CE −0.3 to 2.4, vs 2.1 to 2.8 for α = 0.1).
+   - With the per-trade cap, every α = 0.1 strategy is also available to α = 0.5, so the best α = 0.5 strategy is at least as good. A lower CE is therefore an **optimisation shortfall**, not an effect of α.
+   - The cause: the output is mapped onto a 5× wider range, so the same output noise gives 5× larger, riskier forward positions.
+   - The higher mean of α = 0.5 comes with more risk, not with better use of the forwards. The cap never binds (no trade reaches 95 % of it).
+4. **What the network does at π = 1.5:** it sells forwards worth 9 to 13 × the storage capacity over the year and buys the gas back at spot. This harvests the premium; it is no longer a storage strategy.
+
+**Conclusion:** at π = 1.5, the mean ranking of α depends on the training seed and must not be interpreted. This confirms the earlier point: with the per-trade cap, α changes only the output scale, and therefore the optimisation noise.
+
+---
+
+## 2026-12-05: Final run — 10 000 paths, 9000 train / 1000 test
+
+The data setup changed from the paper's 1000 paths (900 / 100) to **10 000 paths (9000 / 1000)**, for all models and LSMC. The 10 000-fresh-path evaluation of the previous entry is dropped. The 900-path runs are kept in `results_previous/v2_900_train_paths/`.
+
+Test set (1000 paths), M EUR. On the baseline market, LSMC: test mean 1.122, std 1.290, train mean 1.112; intrinsic: 1.030, 1.367.
+
+| Experiment | r | train mean | test mean | std | CE (own r) | LSMC CE | peak fill |
+|---|---|---|---|---|---|---|---|
+| 01 smod | 3 | 0.462 | 0.456 | 0.410 | 0.227 | −0.613 | 0.48 |
+| 04 smod_day | 3 | 0.470 | 0.461 | 0.431 | 0.220 | −0.613 | 0.47 |
+| 05 smod_b128 | 3 | 0.423 | 0.418 | 0.373 | 0.225 | −0.613 | 0.44 |
+| 07 smod_b256 | 3 | 0.466 | 0.459 | 0.404 | 0.228 | −0.613 | 0.48 |
+| 06 smod_hivol (LSMC 1.679 / 2.606) | 3 | 0.320 | 0.313 | 0.362 | 0.150 | −2.314 | 0.25 |
+| 10 smod_r1 | 1 | 0.886 | 0.886 | 0.834 | 0.552 | 0.386 | 0.84 |
+| 11 smod_r0.1 | 0.1 | 1.097 | **1.104** | 1.283 | 1.023 | 1.040 | 1.00 |
+| 02 sfmod_a0.1 | 10 | 1.052 | 1.051 | 0.183 | **0.864** | −1.726 | 1.00 |
+| 03 sfmod_a0.5 | 10 | 1.014 | 1.026 | 0.404 | 0.322 | −1.726 | 1.00 |
+| 08 sfmod_a0.1_prem (π 0.1) | 10 | 1.117 | 1.120 | 0.177 | 0.954 | | 1.00 |
+| 09 sfmod_a0.5_prem (π 0.1) | 10 | 1.107 | 1.111 | 0.350 | 0.485 | | 1.00 |
+| 12 sfmod_a0.1_cum | 10 | 0.350 | 0.346 | 0.170 | 0.231 | −1.726 | 0.33 |
+| 13 sfmod_a0.5_cum | 10 | 1.046 | 1.052 | 0.292 | 0.533 | −1.726 | 1.00 |
+| 14 sfmod_a0.1_prem1.5 | 10 | 3.390 | 3.389 | 0.279 | 2.266 | | 1.00 |
+| 15 sfmod_a0.5_prem1.5 | 10 | 3.714 | 3.717 | 0.735 | −0.189 | | 1.00 |
+
+**Notes:**
+- Train and test means now agree to within about 0.01 everywhere. With 9000 training paths there is no visible overfitting.
+- The SMod r = 3 mean (0.46) is lower than in the 900-path run (0.56 on fresh paths). That size of difference comes from the training run itself (different data and seed), as seen in the seed study above. Comparisons within one setup are what count.
+- π = 1.5: α = 0.5 has the higher mean (3.72 vs 3.39 ≈ 3.3× vs 3.0× LSMC), with a much lower CE. This is consistent with the seed study.

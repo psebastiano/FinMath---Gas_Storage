@@ -1,9 +1,9 @@
 # Side experiments (investigation, not part of the final run)
 
 These runs were made while investigating the differences from the paper. The dated log with
-all tables and conclusions is `report/brouillons/findings_log.md`. The final results are in `results/`.
+all tables and conclusions is `report/brouillons/findings_log.md`. The final results are in `results/`, the earlier runs in `results_previous/`.
 
-**All runs here use the v1 code** (git tag `v1-before-normalisation`). The scripts in `scripts/`
+**All runs here except `pi1.5_seeds/` use the v1 code** (git tag `v1-before-normalisation`). The scripts in `scripts/`
 change it at runtime: they add the Z / ZF inputs or swap in the cumulative-cap rollout.
 Both features are now part of `src/` (v2). The scripts are kept to document what was run;
 they are not maintained and do not run on the v2 code.
@@ -22,5 +22,6 @@ Each folder has the same files as in `results/` (without `policy.pt`).
 | `sfmod_a{0.1,0.5,1}_cum` | `explore6.py` | Cumulative forward cap (total position per month ≤ α·c); `cap_diag.py` shows that the per-trade cap never binds |
 | `sfmod_a*_cum_prem*` | `explore7.py` | Cumulative cap + forward premium |
 | `sfmod_a*_per_prem{1.5,2,3}` | `explore8.py` | Per-trade cap + large premium: matching the paper's SFMod means |
+| `pi1.5_seeds/` | `seeds.py` | π = 1.5: does the α ranking depend on the inputs or on the training seed? (the seed; **runs on the v2 code**) |
 
 `diag_r01.py` is the saturation diagnosis of the risk-neutral SMod (output distribution and price sensitivity).

@@ -28,8 +28,8 @@ We train them on simulated prices and compare them with three benchmarks: intrin
 ```
 main.py              runs all experiments of src/gas_storage/experiments.py and writes results/
 src/gas_storage/     simulator, storage contract, policy networks, rollout, training, benchmarks
-results/             FINAL results (v2): one folder per experiment + summary files
-results_v1/          previous results (v1), before the fixes listed below
+results/             FINAL results: one folder per experiment + summary files
+results_previous/    earlier runs (see "Earlier runs" below)
 results_explore/     side experiments from the investigation (see its README)
 report/              LaTeX report; report/brouillons/findings_log.md = dated log of the investigation
 slides/              presentation
@@ -44,36 +44,38 @@ Every experiment folder `results/NN_<name>/` contains:
 
 | File | Content |
 |---|---|
-| `config.json` | the full configuration (model, training, market) |
-| `stats.json` | mean, median, std and certainty equivalent (CE) of the terminal P&L, for the model and the benchmarks, on 3 data sets (see below), plus the mean peak storage fill |
-| `results.png` | storage levels, training loss, and P&L histograms on the 3 data sets |
+| `config.json` | the full configuration (model, training, market, data) |
+| `stats.json` | mean, median, std and certainty equivalent (CE) of the terminal P&L, for the model and the benchmarks, on the training and test sets, plus the mean peak storage fill |
+| `results.png` | storage levels (test set), training loss, and P&L histograms on the training and test sets |
 | `market.png` | the simulated prices |
 | `loss.json` | the training loss per epoch |
 
-The 3 data sets:
-- **train**: 900 paths;
-- **test**: 100 paths, the paper's split of 1000 paths;
-- **fresh**: 10 000 newly simulated paths, used only for evaluation.
-
-100 test paths are too few to compare risky strategies, so the **fresh** numbers are the reliable out-of-sample results.
+Data: **10 000 simulated paths per market, 9000 for training and 1000 for testing.** The networks
+and LSMC are fitted on the training paths only. The paper uses 1000 paths (900 / 100); with only
+100 test paths, the means of risky strategies are too noisy to compare.
 
 Summary files:
 - `results/all_stats.json`: all statistics in one file;
-- `results/comparison_market<i>.png`: P&L of all models trained on the same market, on the fresh paths.
+- `results/comparison_market<i>.png`: P&L of all models trained on the same market, on the test set.
 
 The trained weights (`policy.pt`) are not in git, so `python main.py` trains everything again after a fresh clone.
 
-### v1 → v2: what changed
+### Earlier runs (`results_previous/`)
 
-`results_v1/` (git tag `v1-before-normalisation`) holds the first complete run. Two problems were found afterwards:
+| Folder | What | Data |
+|---|---|---|
+| `v1_before_normalisation/` | first complete run, before the fixes below (also git tag `v1-before-normalisation`) | 1000 paths, 900 / 100 |
+| `v2_900_train_paths/` | with the fixes, trained on the paper's 900 paths, also evaluated on 10 000 extra paths ("fresh") | 1000 paths, 900 / 100 |
+
+Two problems were found after the first run:
 
 1. **Input normalisation.**
    - In v1, the network saw the spot as `S / mean(S)` ≈ 1 ± 0.3. That isn't centred, so the output sigmoid saturated and the network ignored price moves.
    - As a result, risk-neutral SMod converged to the intrinsic strategy instead of LSMC.
-   - v2 adds the inputs `Z = (S_k − mean_k) / std_k` and `ZF` (the same for the forward), standardised per day over the training paths, as LSMC does.
+   - Fix: the inputs `Z = (S_k − mean_k) / std_k` and `ZF` (the same for the forward), standardised per day over the training paths, as LSMC does.
 2. **Forward cap α.**
    - The paper's eq. (16) caps each daily forward trade. Read literally (`fwd_cap="per_trade"`, the default), the cap never binds, so α has no effect.
-   - v2 adds the alternative reading `fwd_cap="cumulative"`: the total position per delivery month is at most α·c.
+   - Added: the alternative reading `fwd_cap="cumulative"`: the total position per delivery month is at most α·c.
 
 The details and all side experiments are in `report/brouillons/findings_log.md`.
 
@@ -133,7 +135,7 @@ python main.py --retrain               # train everything again
 python main.py --only smod,sfmod_a0.1  # only these experiments (no summary files)
 ```
 
-Total run time on a laptop CPU: roughly 1 to 2 hours for the 15 experiments (training does not depend on the number of paths; evaluating LSMC and the models on the 10 000 fresh paths adds about a minute per market). With `--only`, several experiments can run in parallel, in separate terminals. Afterwards, a plain `python main.py` reuses the trained models and writes the summary files.
+Total run time on a laptop CPU: roughly 1 to 2 hours for the 15 experiments (the training time does not depend on the number of paths, since each step uses a batch of 64 paths; fitting LSMC on 9000 paths adds a few minutes per market). With `--only`, several experiments can run in parallel, in separate terminals. Afterwards, a plain `python main.py` reuses the trained models and writes the summary files.
 
 The experiments are defined in `src/gas_storage/experiments.py`, and the folders are numbered in that order.
 
