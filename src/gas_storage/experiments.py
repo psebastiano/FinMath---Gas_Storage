@@ -19,4 +19,9 @@ EXPERIMENTS = {
     "smod_day":   Experiment(replace(ModelConfig.smod(), net_sharing="day")),
     "smod_b128":  Experiment(ModelConfig.smod(), train=TrainConfig(batch_size=128)),
     "smod_hivol": Experiment(ModelConfig.smod(), market=SeasonalOUConfig(vol=0.05)),
+    "smod_b256":  Experiment(ModelConfig.smod(), train=TrainConfig(batch_size=256)),
+    # Forward premium: F = E[spot next month] * exp(premium * tau / 365), i.e. forwards are
+    # priced above the expected spot -> forward trading can earn money on average, not only hedge.
+    "sfmod_a0.1_prem": Experiment(ModelConfig.sfmod(alpha=0.1), market=SeasonalOUConfig(fwd_premium=0.1)),
+    "sfmod_a0.5_prem": Experiment(ModelConfig.sfmod(alpha=0.5), market=SeasonalOUConfig(fwd_premium=0.1)),
 }

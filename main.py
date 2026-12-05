@@ -1,5 +1,6 @@
 """Reproduce every figure and table of the report: python main.py"""
 import json
+import sys
 from dataclasses import asdict
 from pathlib import Path
 
@@ -41,8 +42,14 @@ def prepare_market(market_cfg):
             "spec": spec, "expected": expected, "bench": bench}
 
 
-def run_model(name, exp, mkt):
-    """Build the networks, train them, evaluate on train and test paths."""
+def experiment_config(exp) -> dict:
+    """The full config of an experiment, as plain JSON types (tuples -> lists)."""
+    config = {"model": asdict(exp.model), "train": asdict(exp.train), "market": asdict(exp.market)}
+    return json.loads(json.dumps(config))
+
+
+def run_model(name, folder, exp, mkt, retrain=False):
+    """Build the networks, train them (or reload them if already trained), evaluate on train and test."""
     print(f"\n=== {name} ===")
     torch.manual_seed(exp.train.seed)                   # network initialization
 
@@ -51,7 +58,17 @@ def run_model(name, exp, mkt):
     policy = PolicyNetworks(len(exp.model.features), n_outputs, day_to_net,
                             exp.model.hidden, exp.model.n_hidden_layers)
 
-    history = train(policy, mkt["train"], mkt["spec"], exp.model, exp.train, mkt["simulator"])
+    # Reuse a trained model only if it was trained with exactly this config
+    out = RESULTS / folder
+    saved = [out / f for f in ("config.json", "policy.pt", "loss.json")]
+    if not retrain and all(f.exists() for f in saved) \
+            and json.loads(saved[0].read_text()) == experiment_config(exp):
+        print(f"  reusing the trained model in {out}")
+        policy.load_state_dict(torch.load(saved[1]))
+        history = {"loss": json.loads(saved[2].read_text()),
+                   "price_scale": float(mkt["train"].spot.mean())}   # as computed in train()
+    else:
+        history = train(policy, mkt["train"], mkt["spec"], exp.model, exp.train, mkt["simulator"])
 
     with torch.no_grad():
         res_train = rollout(policy, mkt["train"], mkt["spec"], exp.model, history["price_scale"])
@@ -60,16 +77,16 @@ def run_model(name, exp, mkt):
     return policy, history, res_train, res_test
 
 
-def save_results(name, exp, mkt, policy, history, res_train, res_test):
-    """Everything about one experiment goes into results/<name>/."""
-    out = RESULTS / name
+def save_results(name, folder, exp, mkt, policy, history, res_train, res_test):
+    """Everything about one experiment goes into results/<folder>/, e.g. results/01_smod/."""
+    out = RESULTS / folder
     out.mkdir(parents=True, exist_ok=True)
     r = exp.model.risk_aversion
 
     # 1. The config that produced these results, and the trained weights
-    config = {"model": asdict(exp.model), "train": asdict(exp.train), "market": asdict(exp.market)}
-    (out / "config.json").write_text(json.dumps(config, indent=2))
+    (out / "config.json").write_text(json.dumps(experiment_config(exp), indent=2))
     torch.save(policy.state_dict(), out / "policy.pt")
+    (out / "loss.json").write_text(json.dumps(history["loss"]))
 
     # 2. Statistics: this model next to the benchmarks, on train and test
     pnls = {split: {name: res.pnl, **mkt["bench"][split]}
@@ -82,8 +99,12 @@ def save_results(name, exp, mkt, policy, history, res_train, res_test):
     # 3. Figures
     fig, axes = plt.subplots(2, 2, figsize=(14, 9))
     plot_levels(res_test, mkt["spec"], ax=axes[0, 0])
-    axes[0, 1].plot(history["loss"])
-    axes[0, 1].set(xlabel="epoch", ylabel="loss = -CE", title="Training loss")
+    axes[0, 1].plot(history["loss"], color="C0", lw=1, label=f"{name} (minibatch)")
+    for i, m in enumerate(mkt["bench"]["train"]):           # benchmarks' -CE, same r, train set
+        axes[0, 1].axhline(-stats["train"][m]["CE"], color=f"C{i + 1}", ls="--", label=f"{m} (-CE)")
+    axes[0, 1].set(xlabel="epoch", ylabel="loss = -CE [M EUR]",
+                   title=f"Training loss (r = {r:g}), lower is better")
+    axes[0, 1].legend(loc="upper right")
     plot_pnl_hist(pnls["train"], ax=axes[1, 0])
     axes[1, 0].set_title("Terminal P&L, training set")
     plot_pnl_hist(pnls["test"], ax=axes[1, 1])
@@ -99,12 +120,13 @@ def save_results(name, exp, mkt, policy, history, res_train, res_test):
     return stats
 
 
-def main() -> None:
+def main(retrain: bool = False) -> None:
     markets = {}             # one simulation + benchmarks per distinct market config
     all_stats = {}
     test_pnls = {}           # per market: all models' test P&L, for the comparison boxplot
 
-    for name, exp in EXPERIMENTS.items():
+    for i, (name, exp) in enumerate(EXPERIMENTS.items(), start=1):
+        folder = f"{i:02d}_{name}"       # numbered: folders sort in the order of EXPERIMENTS
         key = repr(exp.market)
         if key not in markets:
             print(f"\n--- new market: {exp.market}")
@@ -112,8 +134,8 @@ def main() -> None:
             test_pnls[key] = dict(markets[key]["bench"]["test"])
         mkt = markets[key]
 
-        policy, history, res_train, res_test = run_model(name, exp, mkt)
-        all_stats[name] = save_results(name, exp, mkt, policy, history, res_train, res_test)
+        policy, history, res_train, res_test = run_model(name, folder, exp, mkt, retrain)
+        all_stats[name] = save_results(name, folder, exp, mkt, policy, history, res_train, res_test)
         test_pnls[key][name] = res_test.pnl
 
     # Summary over all experiments
@@ -130,4 +152,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    main(retrain="--retrain" in sys.argv)      # python main.py --retrain : train everything again
