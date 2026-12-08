@@ -44,6 +44,11 @@ EXPERIMENTS = {
     # paper's 3.1x / 3.9x. The mean ranking of alpha depends on the training seed (findings_log.md)
     "sfmod_a0.1_prem1.5": Experiment(ModelConfig.sfmod(alpha=0.1), market=SeasonalOUConfig(fwd_premium=1.5)),
     "sfmod_a0.5_prem1.5": Experiment(ModelConfig.sfmod(alpha=0.5), market=SeasonalOUConfig(fwd_premium=1.5)),
+    # --- Cumulative cap + large premium: trading forwards pays, but the total position is bounded by alpha*c
+    "sfmod_a0.1_cum_prem1.5": Experiment(replace(ModelConfig.sfmod(alpha=0.1), fwd_cap="cumulative"),
+                                         market=SeasonalOUConfig(fwd_premium=1.5)),
+    "sfmod_a0.5_cum_prem1.5": Experiment(replace(ModelConfig.sfmod(alpha=0.5), fwd_cap="cumulative"),
+                                         market=SeasonalOUConfig(fwd_premium=1.5)),
 }
 
 # Main experiments (python main.py --main): the reproduction of the paper's results.
