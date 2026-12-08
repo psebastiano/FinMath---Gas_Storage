@@ -1,6 +1,6 @@
-"""Reproduce every figure and table of the report: python main.py"""
+"""Reproduce every figure and table of the report: python main.py (main experiments only: --main)"""
+import argparse
 import json
-import sys
 from dataclasses import asdict
 from pathlib import Path
 
@@ -12,7 +12,7 @@ import torch
 from gas_storage.benchmarks import intrinsic_lp, lsmc_apply, lsmc_fit, plan_pnl
 from gas_storage.evaluate import (plot_levels, plot_market, plot_pnl_box, plot_pnl_hist,
                                   summary_stats)
-from gas_storage.experiments import EXPERIMENTS
+from gas_storage.experiments import EXPERIMENTS, MAIN_EXPERIMENTS
 from gas_storage.market import SeasonalOUSimulator, make_data
 from gas_storage.policy import PolicyNetworks, make_day_to_net
 from gas_storage.rollout import FeatureScale, rollout
@@ -173,7 +173,19 @@ def main(retrain: bool = False, only: list[str] | None = None) -> None:
 
 if __name__ == "__main__":
     # python main.py                  : run all experiments (reuses already trained models)
+    # python main.py --main           : run only the main experiments (no summary files)
     # python main.py --retrain        : train everything again
     # python main.py --only smod,sfmod_a0.1 : run only these experiments (no summary files)
-    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
-    main(retrain="--retrain" in sys.argv, only=only)
+    parser = argparse.ArgumentParser(description="Run the experiments of the report.")
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--main", action="store_true",
+                        help="run only the main experiments (reproduction of the paper)")
+    choice.add_argument("--only", type=lambda s: s.split(","),
+                        help="comma-separated experiment names, e.g. smod,sfmod_a0.1")
+    parser.add_argument("--retrain", action="store_true", help="train everything again")
+    args = parser.parse_args()
+
+    unknown = set(args.only or []) - set(EXPERIMENTS)
+    if unknown:
+        parser.error(f"unknown experiment(s): {', '.join(sorted(unknown))}")
+    main(retrain=args.retrain, only=MAIN_EXPERIMENTS if args.main else args.only)

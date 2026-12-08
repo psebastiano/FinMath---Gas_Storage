@@ -45,3 +45,10 @@ EXPERIMENTS = {
     "sfmod_a0.1_prem1.5": Experiment(ModelConfig.sfmod(alpha=0.1), market=SeasonalOUConfig(fwd_premium=1.5)),
     "sfmod_a0.5_prem1.5": Experiment(ModelConfig.sfmod(alpha=0.5), market=SeasonalOUConfig(fwd_premium=1.5)),
 }
+
+# Main experiments (python main.py --main): the reproduction of the paper's results.
+# SMod at r = 3 and r = 0.1 (~LSMC), SFMod with alpha in {0.1, 0.5}, without and with the
+# pi = 1.5 premium (~3x LSMC, the order of the paper's SFMod results). All others are investigations.
+MAIN_EXPERIMENTS = ["smod", "sfmod_a0.1", "sfmod_a0.5", "smod_r0.1",
+                    "sfmod_a0.1_prem1.5", "sfmod_a0.5_prem1.5"]
+assert set(MAIN_EXPERIMENTS) <= set(EXPERIMENTS)
