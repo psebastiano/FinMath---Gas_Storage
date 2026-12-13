@@ -20,8 +20,8 @@ We train them on simulated prices and compare them with three benchmarks: intrin
 | What | Deadline |
 |---|---|
 | Group + paper confirmation | 31 Oct 2026 |
-| Report (≥ 8 pages) + code + slides (Moodle) | 11 Dec 2026, 23:59 |
-| Presentation | 21 Dec 2026, 16:15 |
+| Report (≥ 8 pages) + code + slides (Moodle) | 13 Dec 2026 |
+| Presentation | 1 Feb 2027, 16:15 |
 
 ## Layout
 
@@ -37,6 +37,8 @@ notes/               design notes
 tests/               benchmark tests
 notebooks/           run_all.ipynb: setup on Colab
 ```
+
+The ZIP submitted on Moodle contains only what is needed to run the code (`main.py`, `src/`, `tests/`, `notebooks/`) and the final `results/`; the other folders are in the GitHub repository.
 
 ## Results
 
@@ -136,7 +138,7 @@ python main.py --retrain               # train everything again
 python main.py --only smod,sfmod_a0.1  # only these experiments (no summary files)
 ```
 
-Total run time on a laptop CPU: roughly 1 to 2 hours for the 15 experiments (the training time does not depend on the number of paths, since each step uses a batch of 64 paths; fitting LSMC on 9000 paths adds a few minutes per market). With `--only`, several experiments can run in parallel, in separate terminals. Afterwards, a plain `python main.py` reuses the trained models and writes the summary files.
+Total run time on a laptop CPU: roughly 1 to 2 hours for the 17 experiments (the training time does not depend on the number of paths, since each step uses a batch of 64 paths; fitting LSMC on 9000 paths adds a few minutes per market). With `--only`, several experiments can run in parallel, in separate terminals. Afterwards, a plain `python main.py` reuses the trained models and writes the summary files.
 
 The experiments are defined in `src/gas_storage/experiments.py`, and the folders are numbered in that order. The main experiments (`MAIN_EXPERIMENTS` in the same file) are 01 `smod`, 02 `sfmod_a0.1`, 03 `sfmod_a0.5`, 11 `smod_r0.1`, 14 `sfmod_a0.1_prem1.5` and 15 `sfmod_a0.5_prem1.5`; all others are additional investigations.
 
